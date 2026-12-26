@@ -15,6 +15,7 @@ rm -rf "$stage"
 mkdir -p "$stage/web" "$stage/licenses"
 cp "$BUILD/PlayRX.exe" "$BUILD/PlayLeagueCam.dll" "$BUILD/libusb-1.0.dll" "$BUILD/libwinpthread-1.dll" "$stage/"
 cp "$ROOT"/web/*.html "$ROOT"/web/*.js "$ROOT"/web/*.css "$stage/web/"
+mkdir -p "$stage/web/osd" && cp "$ROOT"/web/osd/BTFL_000.bmp "$ROOT"/web/osd/LICENSE-BTFL_000.txt "$stage/web/osd/"  # HDZero OSD font
 cp "$ROOT/NOTICE.txt" "$stage/"
 cp "$ROOT/LICENSE" "$stage/licenses/GPL-2.0.txt"
 cp "$ROOT/third_party/kepyur/third_party/libusb/COPYING" "$stage/licenses/LGPL-2.1-libusb.txt"

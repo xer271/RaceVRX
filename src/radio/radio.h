@@ -100,6 +100,8 @@ public:
   void set_sharp_osd(bool on) { _osd = on; }
   // HDZero: blocks received badly keep what was shown there before for a frame or two, and stray ones are repaired
   void set_hdz_clean(bool on) { _hclean = on; }
+  // HDZero: the flight controller's OSD (from the VTX's data link) drawn onto the pictures (hdz_osd.h)
+  void set_hdz_osd(bool on) { _hosd_on = on; }
   // Analog, no signal: pictures of static (snow.h) to the statics sink; lines: and line by line to the line sink too
   void set_static(bool on, bool lines) { _static = on, _static_lines = lines; }
   // AnalogRX low latency (this radio feeds the low latency window): whole pictures built on a thread of their own,
@@ -328,6 +330,7 @@ private:
   int64_t _hhunt_ms = 0;       // DSP thread: when the band was last chosen or last gave frames
   std::vector<int16_t> _hiq, _hiqb;
   std::atomic<bool> _hclean{true};    // set_hdz_clean
+  std::atomic<bool> _hosd_on{true};    // set_hdz_osd
   uint64_t _hseq = 0;                 // DSP thread: the last bank's seq (a gap: placeholders stand in for the banks lost)
   std::atomic<uint64_t> _hfilled{0};  // banks stood in for
   std::atomic<uint64_t> _hblocks{0}, _hbad{0}, _hrepaired{0};  // blocks judged, received badly, and strays repaired

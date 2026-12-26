@@ -79,6 +79,7 @@ bool g_headless = true;
 #include "perf.h"
 #include "log.h"
 #include "radio.h"
+#include "hdz_osd.h"  // HDZero OSD font
 #include "spectrum.h"
 #include "capture.h"
 #include "net_feed.h"
@@ -282,6 +283,7 @@ struct Settings {
   bool hd = false;          // HD picture on every feed (Live view's HD button): steady picture, channel filter
   bool sharp_osd = true;    // Sharp OSD (Settings -> Picture): clean colour at sharp edges + still weave (full vertical detail where still)
   bool hdz_clean = true;    // HDZero clean-up (Settings -> Picture): badly received blocks kept as they were, strays repaired
+  bool hdz_osd = true;      // HDZero OSD (Settings -> Picture): the flight controller's OSD drawn onto HDZero pictures
   bool show_static = false; // analog, no signal: the receiver's static instead of NO SIGNAL (Settings -> Picture)
   bool sharp_feeds = true;  // Sharper feeds (Settings -> Picture): lighter JPEG compression to the app and OBS on this computer
   bool usb3_recovery = true; // USB 3 recovery (Settings -> Receivers): free a locked-up adapter USB link in place (wsdr::set_usb3_recovery)
@@ -673,7 +675,7 @@ void save_settings() {
   const Settings &s = g_settings;
   std::ostringstream f;
   f << "# AnalogRX settings\nbands=" << s.bands << "\nlan=" << s.lan << "\nguided=" << s.guided << "\nauto_gate=" << s.auto_gate << "\npasses=" << s.passes
-    << "\nvoice=" << s.voice << "\nvolume=" << s.volume << "\nrate=" << s.rate << "\npitch=" << s.pitch << "\nvoice_id=" << s.voice_id << "\nprecheck=" << s.precheck << "\ntiming_only=" << s.timing_only << "\nts_on=" << s.ts_on << "\nts_host=" << s.ts_host << "\nts_port=" << s.ts_port << "\nts_fps=" << s.ts_fps << "\nts_kbps=" << s.ts_kbps << "\nts_bars=" << s.ts_bars << "\nvcam_mask=" << s.vcam_mask << "\ntiming_wide=" << s.timing_wide << "\nportable=" << s.portable << "\ncall_laps=" << s.call_laps << "\nmsps=" << s.msps << "\ndiversity=" << s.diversity << "\nfusion=" << s.fusion << "\nfpvd=" << s.fpvd << "\nfd_recover=" << s.fd_recover << "\nfd_noise=" << s.fd_noise << "\nfd_hold=" << s.fd_hold << "\nfd_levels=" << s.fd_levels << "\nrepair=" << s.repair << "\noffset_tune=" << s.offset_tune << "\nacomb=" << s.acomb << "\nsmooth_lines=" << s.smooth_lines << "\ntwo_core=" << s.two_core << "\nhd=" << s.hd << "\nsharp_osd=" << s.sharp_osd << "\nshow_static=" << s.show_static << "\nsharp_feeds=" << s.sharp_feeds << "\nhdz_clean=" << s.hdz_clean << "\nusb3_recovery=" << s.usb3_recovery << "\ncomb=" << s.comb << "\nquick_mode=" << s.quick_mode << "\nquick_laps=" << s.quick_laps
+    << "\nvoice=" << s.voice << "\nvolume=" << s.volume << "\nrate=" << s.rate << "\npitch=" << s.pitch << "\nvoice_id=" << s.voice_id << "\nprecheck=" << s.precheck << "\ntiming_only=" << s.timing_only << "\nts_on=" << s.ts_on << "\nts_host=" << s.ts_host << "\nts_port=" << s.ts_port << "\nts_fps=" << s.ts_fps << "\nts_kbps=" << s.ts_kbps << "\nts_bars=" << s.ts_bars << "\nvcam_mask=" << s.vcam_mask << "\ntiming_wide=" << s.timing_wide << "\nportable=" << s.portable << "\ncall_laps=" << s.call_laps << "\nmsps=" << s.msps << "\ndiversity=" << s.diversity << "\nfusion=" << s.fusion << "\nfpvd=" << s.fpvd << "\nfd_recover=" << s.fd_recover << "\nfd_noise=" << s.fd_noise << "\nfd_hold=" << s.fd_hold << "\nfd_levels=" << s.fd_levels << "\nrepair=" << s.repair << "\noffset_tune=" << s.offset_tune << "\nacomb=" << s.acomb << "\nsmooth_lines=" << s.smooth_lines << "\ntwo_core=" << s.two_core << "\nhd=" << s.hd << "\nsharp_osd=" << s.sharp_osd << "\nshow_static=" << s.show_static << "\nsharp_feeds=" << s.sharp_feeds << "\nhdz_clean=" << s.hdz_clean << "\nhdz_osd=" << s.hdz_osd << "\nusb3_recovery=" << s.usb3_recovery << "\ncomb=" << s.comb << "\nquick_mode=" << s.quick_mode << "\nquick_laps=" << s.quick_laps
     << "\nquick_time=" << s.quick_time << "\nquick_cap=" << s.quick_cap << "\npin_league=" << s.pin_league << "\nobs_on=" << s.obs_on << "\nobs_sources=" << s.obs_sources << "\nobs_url=" << s.obs_url << "\nobs_pass=" << s.obs_pass
     << "\ndvr_on=" << s.dvr_on << "\ndvr_dir=" << s.dvr_dir << "\ndvr_max_gb=" << s.dvr_max_gb << "\ndvr_quality=" << s.dvr_quality << "\ndvr_mbps=" << s.dvr_mbps << "\ndvr_hold_s=" << s.dvr_hold_s << "\ndvr_nosignal=" << s.dvr_nosignal
     << "\nscene_pre=" << s.scene_pre << "\nscene_race=" << s.scene_race << "\nscene_results=" << s.scene_results
@@ -731,6 +733,8 @@ void load_settings() {
       g_settings.sharp_osd = v == "1";
     } else if (k == "hdz_clean") {
       g_settings.hdz_clean = v == "1";
+    } else if (k == "hdz_osd") {
+      g_settings.hdz_osd = v == "1";
     } else if (k == "show_static") {
       g_settings.show_static = v == "1";
     } else if (k == "sharp_feeds") {
@@ -871,7 +875,7 @@ std::string settings_json() {
   o << "],\"lan\":" << b(s.lan) << ",\"lan_active\":" << b(g_app.lan) << ",\"port\":" << g_feeds.port()
     << ",\"guided\":" << b(s.guided) << ",\"auto_gate\":" << b(s.auto_gate)
     << ",\"passes\":" << s.passes << ",\"voice\":" << b(s.voice)
-    << ",\"volume\":" << s.volume << ",\"rate\":" << s.rate << ",\"pitch\":" << s.pitch << ",\"voice_id\":" << q(s.voice_id) << ",\"precheck\":" << q(s.precheck) << ",\"timing_only\":" << b(s.timing_only) << ",\"timing_wide\":" << b(s.timing_wide) << ",\"portable\":" << b(s.portable) << ",\"call_laps\":" << b(s.call_laps) << ",\"msps\":" << s.msps << ",\"diversity\":" << b(s.diversity) << ",\"antennas\":" << q(!s.diversity ? "off" : s.fpvd ? "fpvdroid" : s.fusion ? "fusion" : "diversity") << ",\"fd_recover\":" << b(s.fd_recover) << ",\"fd_noise\":" << b(s.fd_noise) << ",\"fd_hold\":" << b(s.fd_hold) << ",\"fd_levels\":" << b(s.fd_levels) << ",\"repair\":" << b(s.repair) << ",\"offset_tune\":" << b(s.offset_tune) << ",\"acomb\":" << b(s.acomb) << ",\"smooth_lines\":" << b(s.smooth_lines) << ",\"two_core\":" << b(s.two_core) << ",\"hd\":" << b(s.hd) << ",\"sharp_osd\":" << b(s.sharp_osd) << ",\"show_static\":" << b(s.show_static) << ",\"sharp_feeds\":" << b(s.sharp_feeds) << ",\"hdz_clean\":" << b(s.hdz_clean) << ",\"usb3_recovery\":" << b(s.usb3_recovery) << ",\"comb\":" << b(s.comb) << ",\"quick_mode\":" << q(s.quick_mode)
+    << ",\"volume\":" << s.volume << ",\"rate\":" << s.rate << ",\"pitch\":" << s.pitch << ",\"voice_id\":" << q(s.voice_id) << ",\"precheck\":" << q(s.precheck) << ",\"timing_only\":" << b(s.timing_only) << ",\"timing_wide\":" << b(s.timing_wide) << ",\"portable\":" << b(s.portable) << ",\"call_laps\":" << b(s.call_laps) << ",\"msps\":" << s.msps << ",\"diversity\":" << b(s.diversity) << ",\"antennas\":" << q(!s.diversity ? "off" : s.fpvd ? "fpvdroid" : s.fusion ? "fusion" : "diversity") << ",\"fd_recover\":" << b(s.fd_recover) << ",\"fd_noise\":" << b(s.fd_noise) << ",\"fd_hold\":" << b(s.fd_hold) << ",\"fd_levels\":" << b(s.fd_levels) << ",\"repair\":" << b(s.repair) << ",\"offset_tune\":" << b(s.offset_tune) << ",\"acomb\":" << b(s.acomb) << ",\"smooth_lines\":" << b(s.smooth_lines) << ",\"two_core\":" << b(s.two_core) << ",\"hd\":" << b(s.hd) << ",\"sharp_osd\":" << b(s.sharp_osd) << ",\"show_static\":" << b(s.show_static) << ",\"sharp_feeds\":" << b(s.sharp_feeds) << ",\"hdz_clean\":" << b(s.hdz_clean) << ",\"hdz_osd\":" << b(s.hdz_osd) << ",\"usb3_recovery\":" << b(s.usb3_recovery) << ",\"comb\":" << b(s.comb) << ",\"quick_mode\":" << q(s.quick_mode)
     << ",\"quick_laps\":" << s.quick_laps << ",\"quick_time\":" << s.quick_time << ",\"quick_cap\":" << b(s.quick_cap) << ",\"pin_league\":" << s.pin_league << ",\"obs_on\":" << b(s.obs_on) << ",\"obs_sources\":" << b(s.obs_sources)
     << ",\"ts_on\":" << b(s.ts_on) << ",\"ts_host\":" << q(s.ts_host) << ",\"ts_port\":" << s.ts_port << ",\"ts_fps\":" << s.ts_fps << ",\"ts_kbps\":" << s.ts_kbps << ",\"ts_bars\":" << b(s.ts_bars) << ",\"vcam_mask\":" << s.vcam_mask
     << ",\"obs_url\":" << q(s.obs_url) << ",\"obs_pass_set\":" << b(!s.obs_pass.empty()) << ",\"scene_pre\":" << q(s.scene_pre)
@@ -928,6 +932,10 @@ void apply_settings(const std::string &body) {
   if (jhas(body, "hdz_clean")) {
     s.hdz_clean = jbool(body, "hdz_clean");
     KP_LOGI("HDZero clean-up %s", s.hdz_clean ? "on" : "off");  // the radios pick it up on the next tick
+  }
+  if (jhas(body, "hdz_osd")) {
+    s.hdz_osd = jbool(body, "hdz_osd");
+    KP_LOGI("HDZero OSD %s", s.hdz_osd ? "on" : "off");  // the radios pick it up on the next tick
   }
   if (jhas(body, "show_static")) {
     s.show_static = jbool(body, "show_static");
@@ -2116,6 +2124,7 @@ void poll_status() {
       s->rx.radio->set_hd(g_settings.hd);  // HD picture (a radio can move between slots: set every tick)
       s->rx.radio->set_sharp_osd(g_settings.sharp_osd);
       s->rx.radio->set_hdz_clean(g_settings.hdz_clean);
+      s->rx.radio->set_hdz_osd(g_settings.hdz_osd);
       s->rx.radio->set_static(g_static_show || g_static_rec, g_static_show);
       // the adapter went away (unplugged): give it up and look again
       const std::string st = jstr(s->rx.status, "rx_state");
@@ -3369,6 +3378,10 @@ int main(int argc_in, char **argv_in) {
   }
 #endif
   g_app.web_dir = find_web_dir();
+  {  // HDZero's OSD font: the goggles' Betaflight font (hdz_osd.h); without it HDZero pictures have no OSD
+    const auto font = g_app.web_dir / "osd" / "BTFL_000.bmp";
+    if (!kp::hdz_osd_load_font(font)) KP_LOGW("HDZero OSD: no font at %s, the OSD is not shown", narrow(font.wstring()).c_str());
+  }
   load_settings();
   KP_LOGI("%s %s %s: data in %s", kProduct, kVersion, g_app.sim ? "(simulated)" : "", narrow(data_dir().wstring()).c_str());
 #ifdef _WIN32

@@ -111,7 +111,7 @@ set_source_files_properties(src/radio/fuse.cpp PROPERTIES COMPILE_OPTIONS "-O3;-
 
 # ---------------------------------------------------------------------------------------------------- Windows
 if(WIN32)
-  set(APP_COMMON src/app/main.cpp src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/hdz_repair.cpp src/platform/perf.cpp src/radio/combine.cpp src/radio/fuse.cpp
+  set(APP_COMMON src/app/main.cpp src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/hdz_repair.cpp src/radio/hdz_osd.cpp src/platform/perf.cpp src/radio/combine.cpp src/radio/fuse.cpp
                  src/dvr/dvr.cpp src/dvr/h264_file.cpp
                  src/feeds/feed_server.cpp src/timing/timing.cpp src/platform/win_libusb_env.cpp src/stream/live_out.cpp
                  src/stream/rtmp.cpp src/stream/live_encoder_win.cpp src/vcam/vcam_writer.cpp src/lowlat/lowlat_win.cpp src/capture/capture_win.cpp
@@ -153,7 +153,7 @@ if(WIN32)
 elseif(APPLE)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(TURBOJPEG REQUIRED IMPORTED_TARGET libturbojpeg)
-  set(MAC_COMMON src/app/main.cpp src/platform/perf.cpp src/app/mac_window.mm src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/hdz_repair.cpp src/radio/combine.cpp src/radio/fuse.cpp
+  set(MAC_COMMON src/app/main.cpp src/platform/perf.cpp src/app/mac_window.mm src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/hdz_repair.cpp src/radio/hdz_osd.cpp src/radio/combine.cpp src/radio/fuse.cpp
                  src/dvr/dvr.cpp src/dvr/h264_file_mac.mm
                  src/feeds/feed_server.cpp src/timing/timing.cpp src/stream/live_out.cpp src/stream/rtmp.cpp
                  src/stream/live_encoder_mac.mm src/capture/capture_stub.cpp src/capture/net_feed.cpp)
@@ -213,7 +213,7 @@ else()
       message(STATUS "Linux: WebKitGTK not found (webkit2gtk-4.1): headless only")
     endif()
   endif()
-  set(LINUX_COMMON src/app/main.cpp src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/hdz_repair.cpp src/platform/perf.cpp src/radio/combine.cpp src/radio/fuse.cpp src/feeds/feed_server.cpp
+  set(LINUX_COMMON src/app/main.cpp src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/hdz_repair.cpp src/radio/hdz_osd.cpp src/platform/perf.cpp src/radio/combine.cpp src/radio/fuse.cpp src/feeds/feed_server.cpp
                    src/dvr/dvr.cpp src/dvr/h264_file_linux.cpp
                    src/timing/timing.cpp src/stream/live_out.cpp src/capture/capture_stub.cpp src/capture/net_feed.cpp)
   set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS ARX_VERSION="${ARX_VERSION}")

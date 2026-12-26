@@ -991,6 +991,11 @@ views.settings = (el, arg) => {
         arrived damaged keeps what was there a moment before (or is filled in from around it) instead of flashing.
         Uses only pictures already shown: no delay. Off: every square exactly as it was received. Applies straight away.</div></div>
         <input type="checkbox" class="switch" data-s="hdz_clean"></div>
+      <div class="setting"><div><div class="setting-t">HDZero OSD <span class="pill pill-warn">New</span></div>
+        <div class="setting-d">HDZero sends the flight controller's OSD beside the picture, and the goggles draw it on. On: it is drawn
+        onto the picture as the goggles show it, in their Betaflight font, so it is in the app, OBS, the cameras and the recordings.
+        Off: the camera's picture alone. Applies straight away.</div></div>
+        <input type="checkbox" class="switch" data-s="hdz_osd"></div>
       <div class="setting"><div><div class="setting-t">Smooth lines</div>
         <div class="setting-d">Analog video sends every other line of the picture at a time. Off: each of those lines is shown
         twice (stair-stepped edges, and a slight up-and-down shimmer). On: each line goes in its own place and the ones

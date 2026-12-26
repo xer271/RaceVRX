@@ -14,6 +14,7 @@
 #include <sstream>
 
 #include "blocks.h"
+#include "hdz_osd.h"
 #include "hdz_repair.h"
 #include "log.h"
 #include "receiver.h"
@@ -358,6 +359,10 @@ void Radio::hdz_equalize_loop() {
   boost("hdz equalize");
   arx::perf::name_thread(_tag + " hdz decode");
   std::vector<uint8_t> rgbx(static_cast<size_t>(hdz::MAX_W) * hdz::MAX_H * 4);
+  // with the OSD on: the pictures as shown, OSD and all (rgbx stays as decoded: the clean-up's memory of what was
+  // shown, BlockRepair, has no OSD in it)
+  std::vector<uint8_t> shown(rgbx.size());
+  HdzOsd osd;
   std::vector<std::vector<hdz::EqIn>> done;  // batches the equalizer gave back
   uint64_t frames_at = _hframes;
   double busy = 0;
@@ -386,15 +391,20 @@ void Radio::hdz_equalize_loop() {
     if (hide) h.count = &judged;
     hdz::decode_rows(f, cells, n, rgbx.data() + static_cast<size_t>(8 * row0) * f.w * 4, 0, row1 - row0, nullptr, hide ? &h : nullptr);
     if (clean) repair.rows(rgbx.data(), f.w, f.h, row0, row1);
+    uint8_t *px = rgbx.data();
+    if (fe_now && _hosd_on.load(std::memory_order_relaxed)) {
+      osd.draw(fe_now->osd(), f, rgbx.data(), shown.data(), 8 * row0, 8 * row1);
+      px = shown.data();
+    }
     if (_lines && _lowlat.load(std::memory_order_relaxed))
       for (int y = 8 * row0; y < 8 * row1; y++) {
-        Line ln{rgbx.data() + static_cast<size_t>(y) * f.w * 4, f.w, y / 2, (y & 1) ? 0 : 1, f.h / 2, nullptr};
+        Line ln{px + static_cast<size_t>(y) * f.w * 4, f.w, y / 2, (y & 1) ? 0 : 1, f.h / 2, nullptr};
         ln.t_s = t_in;
         _lines(ln);
       }
     if (row1 != f.rows) return;
     _hframes++;
-    if (_frames) _frames(Frame{rgbx.data(), f.w, f.h, nullptr});
+    if (_frames) _frames(Frame{px, f.w, f.h, nullptr});
     std::lock_guard<std::mutex> l(_m);
     _hlast_frame_ms = now_ms();
     _hmode = &f;

@@ -36,6 +36,8 @@ Built with
 - webview (window) - MIT; uses the Microsoft Edge WebView2 Runtime on Windows, WKWebView
   on macOS
 - libjpeg-turbo (macOS, Linux) - IJG / BSD-style
+- The HDZero goggles' Betaflight OSD font (web\osd\BTFL_000.bmp, from github.com/hd-zero/hdzero-goggle,
+  unmodified) - MIT (web\osd\LICENSE-BTFL_000.txt); drawn as fpvDROID draws it (src/radio/hdz_osd.*)
 
 Firmware
 --------
