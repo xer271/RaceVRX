@@ -445,7 +445,7 @@ std::vector<int> rh_skip_list(const std::string &s) {
 // feeds to the app window and OBS; no timing, race, race start or voice).
 #ifdef ARX_EDITION_RX
 constexpr bool kRx = true;
-constexpr const char *kProduct = "Play RX";
+constexpr const char *kProduct = "RaceVRX";  // (this fork's name; "Play RX" in comments and file names is the same edition)
 #else
 constexpr bool kRx = false;
 constexpr const char *kProduct = "Play League";
@@ -456,6 +456,11 @@ constexpr const char *kProduct = "Play League";
 #define ARX_VERSION "dev"
 #endif
 constexpr const char *kVersion = ARX_VERSION;
+// the Play RX release RaceVRX is based on (the VERSION-PLAYRX file)
+#ifndef ARX_BASE_VERSION
+#define ARX_BASE_VERSION ""
+#endif
+constexpr const char *kBaseVersion = ARX_BASE_VERSION;
 // A radio being opened on a worker thread (open() blocks ~5 s for chip bring-up).
 struct Rx {
   std::unique_ptr<kp::Radio> radio;
@@ -618,6 +623,7 @@ double hdz_channel_mhz(double mhz);
 // The apps keep their files in the user's profile, %APPDATA%\Play League (or Play RX), because an installed
 // exe in Program Files cannot write next to itself. The simulated builds (development) stay next to the exe.
 // Play RX keeps its own feeds and settings, so it never touches Play League's pilots.
+// RaceVRX uses Play RX's folder and files on purpose: whoever changes over keeps every feed, name and setting.
 std::filesystem::path data_dir() {
   static std::filesystem::path d;
   if (!d.empty()) return d;
@@ -2607,7 +2613,9 @@ std::string usb_check_json() {
 #else
   const char *os = "Linux";
 #endif
-  line << kProduct << " " << kVersion << " | " << os;
+  line << kProduct << " " << kVersion;
+  if (*kBaseVersion) line << " (Play RX " << kBaseVersion << ")";
+  line << " | " << os;
   if (!c.cpu.empty()) line << " | " << c.cpu;
   if (!c.power.source.empty()) line << " | " << c.power.source;
   if (!c.power.plan.empty()) line << ", plan " << c.power.plan;
@@ -2664,7 +2672,7 @@ std::string usb_check_json() {
 std::string state_json() {
   std::ostringstream o;
   o << "{\"edition\":" << q(kRx ? "rx" : "league") << ",\"product\":" << q(kProduct)
-    << ",\"version\":" << q(kVersion)
+    << ",\"version\":" << q(kVersion) << ",\"base_version\":" << q(kBaseVersion)
 #ifdef _WIN32
     << ",\"platform\":\"windows\""
 #elif defined(__APPLE__)
@@ -2834,7 +2842,11 @@ std::filesystem::path dvr_folder() {
 #ifdef _WIN32
   PWSTR v = nullptr;
   std::filesystem::path p;
-  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Videos, 0, nullptr, &v)) && v) p = std::filesystem::path(v) / (kRx ? L"Play RX" : L"Play League");
+  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Videos, 0, nullptr, &v)) && v) {
+    p = std::filesystem::path(v) / (kRx ? L"RaceVRX" : L"Play League");
+    std::error_code ec;  // recordings made before the change of name: carry on in their folder
+    if (kRx && !std::filesystem::exists(p, ec) && std::filesystem::exists(std::filesystem::path(v) / L"Play RX", ec)) p = std::filesystem::path(v) / L"Play RX";
+  }
   else p = data_dir() / L"DVR";
   CoTaskMemFree(v);
   return p;
@@ -3442,7 +3454,7 @@ int main(int argc_in, char **argv_in) {
     if (!kp::hdz_osd_load_font(font)) KP_LOGW("HDZero OSD: no font at %s, the OSD is not shown", narrow(font.wstring()).c_str());
   }
   load_settings();
-  KP_LOGI("%s %s %s: data in %s", kProduct, kVersion, g_app.sim ? "(simulated)" : "", narrow(data_dir().wstring()).c_str());
+  KP_LOGI("%s %s (Play RX %s) %s: data in %s", kProduct, kVersion, kBaseVersion, g_app.sim ? "(simulated)" : "", narrow(data_dir().wstring()).c_str());
 #ifdef _WIN32
   g_vcam.start(kProduct);
   vcam_apply();
@@ -3610,6 +3622,10 @@ int main(int argc_in, char **argv_in) {
     w.set_size(1440, 900, WEBVIEW_HINT_NONE);
 #ifdef _WIN32
     HWND top = static_cast<HWND>(w.window().value());
+    // webview loads one size of the icon only: the title bar's own drawing, and the large one for the taskbar
+    for (const auto &[which, cx] : {std::pair<WPARAM, int>{ICON_SMALL, SM_CXSMICON}, {ICON_BIG, SM_CXICON}})
+      if (HANDLE icon = LoadImageW(inst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(cx), GetSystemMetrics(cx), LR_DEFAULTCOLOR))
+        SendMessageW(top, WM_SETICON, which, reinterpret_cast<LPARAM>(icon));
     w.bind("arxFullscreen", [top](const std::string &) -> std::string {
       toggle_fullscreen(top);
       return g_fs.on ? "true" : "false";

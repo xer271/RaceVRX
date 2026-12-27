@@ -70,7 +70,7 @@ if "%FOUND%"=="9" (
 del %IDS% >nul 2>&1
 if not defined QUIET (
   echo.
-  if %OK%==1 (echo Done: the adapters above now use WinUSB. Unplug and replug them, then start Play RX.) else (echo No adapter was set up. Unplug them, plug them back in, then run this again.)
+  if %OK%==1 (echo Done: the adapters above now use WinUSB. Unplug and replug them, then start RaceVRX.) else (echo No adapter was set up. Unplug them, plug them back in, then run this again.)
   echo.
   pause
 )

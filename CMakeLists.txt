@@ -6,7 +6,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 # Play RX builds on:
-#   Windows  MSYS2 UCRT64 (README.md)                    PlayRX.exe, PlayRX_sim.exe, PlayLeagueCam.dll
+#   Windows  MSYS2 UCRT64 (README.md)                    RaceVRX.exe, RaceVRX_sim.exe, PlayLeagueCam.dll
 #   macOS    Apple silicon, Homebrew (docs/INSTALL-MAC.md) "Play RX.app" (mac/build.sh does all of it)
 #   Linux    Debian / Ubuntu / Raspberry Pi OS (docs/INSTALL-LINUX.md)   play-rx, headless (linux/install.sh)
 
@@ -16,6 +16,10 @@ set(COMPAT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat)  # <sys/resource
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" ARX_VERSION)
 string(STRIP "${ARX_VERSION}" ARX_VERSION)
+# the Play RX release this is based on: the VERSION-PLAYRX file, raised when a newer Play RX is merged in
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION-PLAYRX")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION-PLAYRX" ARX_BASE_VERSION)
+string(STRIP "${ARX_BASE_VERSION}" ARX_BASE_VERSION)
 
 if(WIN32)
   # Keep <windows.h> (pulled in by libusb.h) from defining min/max and other noise.
@@ -128,7 +132,21 @@ if(WIN32)
   add_executable(PlayRX WIN32 ${APP_COMMON} src/radio/adapters.cpp)
   add_executable(PlayRX_sim WIN32 ${APP_COMMON} ${SIM_SOURCES})
   target_compile_definitions(PlayRX_sim PRIVATE ANALOGRX_SIM)
-  set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS ARX_VERSION="${ARX_VERSION}")
+  # the targets keep Play RX's names (less to merge when a newer Play RX comes in); the programs are RaceVRX's
+  set_target_properties(PlayRX PROPERTIES OUTPUT_NAME RaceVRX)
+  set_target_properties(PlayRX_sim PROPERTIES OUTPUT_NAME RaceVRX_sim)
+  set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS "ARX_VERSION=\"${ARX_VERSION}\";ARX_BASE_VERSION=\"${ARX_BASE_VERSION}\"")
+
+  # the icon (assets/make-icon.ps1) and the version in the exe's Properties
+  enable_language(RC)
+  set(ARX_ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/racevrx.ico")
+  string(REPLACE "." "," ARX_VERSION_COMMAS "${ARX_VERSION}.0")
+  configure_file(src/app/app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/app.rc" @ONLY)
+  set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/app.rc" PROPERTIES OBJECT_DEPENDS "${ARX_ICON}")
+  # on its own: it needs none of the apps' include folders
+  add_library(app_rc OBJECT "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+  target_sources(PlayRX PRIVATE $<TARGET_OBJECTS:app_rc>)
+  target_sources(PlayRX_sim PRIVATE $<TARGET_OBJECTS:app_rc>)
 
   get_filename_component(_mingw_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
   foreach(t PlayRX PlayRX_sim)
@@ -143,7 +161,7 @@ if(WIN32)
     endforeach()
   endforeach()
 
-  # the virtual cameras ("Play RX Pilot 1" ...): a DirectShow source DLL that FPV Trackside, OBS and others load,
+  # the virtual cameras ("RaceVRX Pilot 1" ...): a DirectShow source DLL that FPV Trackside, OBS and others load,
   # fed from the app's shared memory (src/vcam/vcam_shared.h); self-contained (no MinGW runtime DLLs). The file keeps
   # its original name, PlayLeagueCam.dll, so cameras registered by earlier installs keep working.
   add_library(PlayLeagueCam SHARED src/vcam/vcam_filter.cpp)

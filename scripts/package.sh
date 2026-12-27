@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Windows installer: dist/PlayRX-Setup-<version>.exe. Run in an MSYS2 UCRT64 shell from the repository, after
+# The Windows installer: dist/RaceVRX-Setup-<version>.exe. Run in an MSYS2 UCRT64 shell from the repository, after
 # building (cmake -S . -B build -G Ninja && cmake --build build). With build/wdi/wdi-simple.exe present
 # (scripts/build-libwdi.sh), the installer also sets up the WinUSB driver for the adapters.
 set -euo pipefail
@@ -10,11 +10,11 @@ WDI="$ROOT/build/wdi/wdi-simple.exe"
 command -v makensis >/dev/null || { echo "makensis not found: pacman -S mingw-w64-ucrt-x86_64-nsis" >&2; exit 1; }
 cmake --build "$BUILD" --target PlayRX PlayLeagueCam
 
-stage="$ROOT/dist/stage/PlayRX"
+stage="$ROOT/dist/stage/RaceVRX"
 rm -rf "$stage"
 mkdir -p "$stage/web" "$stage/licenses"
-cp "$BUILD/PlayRX.exe" "$BUILD/PlayLeagueCam.dll" "$BUILD/libusb-1.0.dll" "$BUILD/libwinpthread-1.dll" "$stage/"
-cp "$ROOT"/web/*.html "$ROOT"/web/*.js "$ROOT"/web/*.css "$stage/web/"
+cp "$BUILD/RaceVRX.exe" "$BUILD/PlayLeagueCam.dll" "$BUILD/libusb-1.0.dll" "$BUILD/libwinpthread-1.dll" "$stage/"
+cp "$ROOT"/web/*.html "$ROOT"/web/*.js "$ROOT"/web/*.css "$ROOT"/web/*.svg "$stage/web/"
 mkdir -p "$stage/web/osd" && cp "$ROOT"/web/osd/BTFL_000.bmp "$ROOT"/web/osd/LICENSE-BTFL_000.txt "$stage/web/osd/"  # HDZero OSD font
 cp "$ROOT/NOTICE.txt" "$stage/"
 cp "$ROOT/LICENSE" "$stage/licenses/GPL-2.0.txt"
@@ -33,7 +33,8 @@ if [ -f "$WDI" ]; then
   cp "$ROOT/build/libwdi-src/COPYING" "$stage/licenses/GPL-3.0.txt"  # (LGPL-3.0 adds to GPL-3.0)
   extra+=(-DDRIVER)
 fi
-out="$ROOT/dist/PlayRX-Setup-$VERSION.exe"
-makensis -V2 -DPRODUCT="Play RX" -DEXE="PlayRX.exe" -DKEY="PlayRX" -DVERSION="$VERSION" \
+out="$ROOT/dist/RaceVRX-Setup-$VERSION.exe"
+makensis -V2 -DPRODUCT="RaceVRX" -DEXE="RaceVRX.exe" -DKEY="RaceVRX" -DICON="$(cygpath -w "$ROOT/assets/racevrx.ico")" \
+  -DREPLACES="Play RX" -DREPLACES_KEY="PlayRX" -DREPLACES_EXE="PlayRX.exe" -DVERSION="$VERSION" \
   -DSTAGE="$(cygpath -w "$stage")" -DOUTFILE="$(cygpath -w "$out")" "${extra[@]}" "$(cygpath -w "$ROOT/installer/app.nsi")"
 echo "built $out ($(du -h "$out" | cut -f1))"

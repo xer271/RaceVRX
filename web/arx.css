@@ -1,4 +1,4 @@
-/* Play RX / Play League design system (Graphite / Amber): one set of tokens and components for the app, the OBS pages and the overlays.
+/* Play RX / Play League design system (Graphite / Purple): one set of tokens and components for the app, the OBS pages and the overlays.
    Dark by design: it runs beside video at a race, and the same look goes out on the broadcast. */
 
 :root {
@@ -15,11 +15,11 @@
   --text-2: #a1a1aa;
   --text-3: #71717a;
   /* brand + status */
-  --accent: #f5b301;
-  --accent-strong: #f5b301;
-  --accent-hover: #ffc21a;
+  --accent: #a970ff;
+  --accent-strong: #a970ff;
+  --accent-hover: #bd93ff;
   --on-accent: #18181b;
-  --accent-soft: rgba(245, 179, 1, .12);
+  --accent-soft: rgba(169, 112, 255, .12);
   --good: #4ade80;
   --good-soft: rgba(74, 222, 128, .12);
   --warn: #fb923c;
@@ -33,7 +33,7 @@
   --p3: #d08a4f;
   /* data series (graphs) */
   --series-a: #71717a;
-  --series-b: #f5b301;
+  --series-b: #a970ff;
   --series-level: #fafafa;
   --series-enter: #4ade80;
   --series-exit: #fb923c;
@@ -104,6 +104,8 @@ h3 { font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; letter-spa
   width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
   background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700;
 }
+.brand-mark.logo { background: none; }
+.brand-mark.logo img { display: block; width: 24px; height: 24px; }
 .race-clock { font: 500 var(--fs-lg) var(--mono); font-variant-numeric: tabular-nums; min-width: 92px; }
 .sidebar { background: var(--bg); border-right: 1px solid var(--border); padding: var(--s3) var(--s2); display: flex; flex-direction: column; gap: 2px; overflow: auto; }
 .nav-item {
@@ -137,7 +139,7 @@ h3 { font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; letter-spa
 .drv-help .drv-tools .btn { flex: none; }
 .drv-step { padding: var(--s4) 0; border-top: 1px solid var(--border); }
 .drv-step h4 { display: flex; align-items: center; gap: var(--s3); margin: 0; font: 600 var(--fs-lg) var(--font-display); }
-.drv-step h4 i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #111; font: 600 var(--fs-md) var(--font); }
+.drv-step h4 i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 var(--fs-md) var(--font); }
 .drv-step > div { padding-left: calc(26px + var(--s3)); }
 .drv-then { margin: var(--s3) 0 0; table-layout: fixed; border: 1px solid var(--border); }
 .drv-help .drv-then th, .drv-help .drv-then td { text-align: left; vertical-align: top; white-space: normal; }
@@ -480,7 +482,7 @@ body.broadcast { background: transparent; overflow: hidden; }
 .heat-label { max-width: 380px; min-width: 0; }
 .heat-label span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .heat-label:hover { text-decoration: none; }
-.heat-card.on { border-color: rgba(245, 179, 1, .45); }
+.heat-card.on { border-color: rgba(169, 112, 255, .45); }
 .heat-card .card-h { padding: var(--s2) var(--s4); }
 .passes-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .pass-chip {
@@ -590,7 +592,7 @@ body.node-mode .league-only:not([data-view="timing"]), body.node-mode #nav .nav-
 .rc-heats { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s2); }
 .rc-heat { border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--s2) var(--s3); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .rc-heat > div:first-child { display: flex; gap: var(--s2); align-items: center; }
-.rc-heat.on { border-color: rgba(245, 179, 1, .5); background: var(--surface-2); }
+.rc-heat.on { border-color: rgba(169, 112, 255, .5); background: var(--surface-2); }
 .rc-heat.next { border-color: var(--border-strong); }
 .rc-heat.wait { border-style: dashed; color: var(--text-3); }
 .rc-casual { border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
@@ -614,7 +616,7 @@ body.node-mode .league-only:not([data-view="timing"]), body.node-mode #nav .nav-
 .race-live .rec { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.2s infinite; }
 .nav-item.live { background: var(--bad); color: #fff; }
 .nav-item.live .nav-ico { color: #fff; }
-.card.tune.on { border-color: rgba(245, 179, 1, .45); }
+.card.tune.on { border-color: rgba(169, 112, 255, .45); }
 
 /* two-antenna video (Slots) */
 .ab-cell { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
@@ -674,14 +676,14 @@ body.node-mode .league-only:not([data-view="timing"]), body.node-mode #nav .nav-
 .stage b { display: block; color: var(--text); font-size: var(--fs-sm); }
 .stage small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
 .stage.done i { background: var(--good-soft); color: var(--good); }
-.stage.cur i { background: var(--accent); color: #111; }
-.stage.on { border-color: rgba(245, 179, 1, .55); background: var(--surface-2); }
+.stage.cur i { background: var(--accent); color: var(--on-accent); }
+.stage.on { border-color: rgba(169, 112, 255, .55); background: var(--surface-2); }
 .stage:hover { border-color: var(--border-strong); }
 .stage-arrow { color: var(--text-3); }
 .rctl { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: var(--s4); align-items: start; }
 .rctl-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--s4); }
 .rctl-side .card { margin: 0; }
-.rctl-now { border-color: rgba(245, 179, 1, .45); }
+.rctl-now { border-color: rgba(169, 112, 255, .45); }
 .rctl-now .card-h b { margin-left: 6px; }
 .now-rows { display: flex; flex-direction: column; }
 .now-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
@@ -808,10 +810,10 @@ body.fd { height: auto; min-height: 100%; padding: 0 0 calc(64px + env(safe-area
 /* sunlight colours: dark text on light (readable in the sun); the same tokens, so every component follows */
 html.fd-light {
   --bg: #f4f4f5; --surface: #ffffff; --surface-2: #f4f4f5; --surface-3: #e4e4e7; --border: #e4e4e7; --border-strong: #c4c4cc;
-  --text: #111113; --text-2: #3f3f46; --text-3: #63636b; --accent: #b37f00; --accent-strong: #b37f00; --accent-hover: #c78f00;
-  --on-accent: #ffffff; --accent-soft: rgba(179, 127, 0, .14); --good: #15803d; --good-soft: rgba(21, 128, 61, .12);
+  --text: #111113; --text-2: #3f3f46; --text-3: #63636b; --accent: #7c3aed; --accent-strong: #7c3aed; --accent-hover: #6d28d9;
+  --on-accent: #ffffff; --accent-soft: rgba(124, 58, 237, .14); --good: #15803d; --good-soft: rgba(21, 128, 61, .12);
   --warn: #c2410c; --warn-soft: rgba(194, 65, 12, .12); --bad: #b91c1c; --bad-soft: rgba(185, 28, 28, .1);
-  --graph-bg: #fafafa; --series-level: #111113; --series-a: #9a9aa3; --series-b: #b37f00; --series-enter: #15803d; --series-exit: #c2410c;
+  --graph-bg: #fafafa; --series-level: #111113; --series-a: #9a9aa3; --series-b: #7c3aed; --series-enter: #15803d; --series-exit: #c2410c;
   --series-pass: #b91c1c; --p1: #d9a300; --p2: #a1a1aa; --p3: #c27c3e;
 }
 .fd-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2);

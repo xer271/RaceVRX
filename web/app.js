@@ -1,6 +1,6 @@
 // AnalogRX app: shell (race bar, navigation) and views. Talks to the engine over the JSON API.
 import {$, $$, esc, get, post, toast, ask, copy, fit, cssVar, every, video, multiSelect, events} from './arx.js';
-import {logFor, cmpVer} from './changelog.js';
+import {logFor, cmpVer, verName} from './changelog.js';
 import {view as analyserView} from './analyser.js';
 import {showDriverSteps, simpleSteps, driverFiles, copyText} from './driver.js';
 
@@ -199,13 +199,15 @@ addEventListener('keydown', e => {
 // and OBS). In Play RX the racing parts (class league-only) are hidden and "pilots" read as "feeds".
 const isRx = () => S.state?.edition === 'rx';
 function applyEdition() {
-  const rx = isRx(), product = S.state?.product || (rx ? 'Play RX' : 'Play League');
+  const rx = isRx(), product = S.state?.product || (rx ? 'RaceVRX' : 'Play League');
   document.body.classList.toggle('rx', rx);
   const ver = S.state?.version || '';
   document.title = ver ? `${product} ${ver}` : product;
   $('#brand-name').textContent = product;
   $('#brand-ver').textContent = ver ? 'v' + ver : '';
-  $('#brand-mark').textContent = rx ? 'RX' : 'PL';
+  const mark = $('#brand-mark');
+  mark.classList.toggle('logo', rx);  // RaceVRX has its logo there (index.html)
+  if (!rx) mark.textContent = 'PL';
   $('#nav-pilots').textContent = rx ? 'Feeds' : 'Slots';
 }
 
@@ -1064,7 +1066,7 @@ views.settings = (el, arg) => {
       <div class="card-b" style="padding-top:0;padding-bottom:0">
       <div class="setting"><div><div class="setting-t">Record every ${isRx() ? 'feed' : 'pilot'}</div>
         <div class="setting-d">${isRx() ? 'While this is on, every feed is recorded' : "Every slot's video is recorded all the time"} as H.264 MP4 (plays in any video player), in 5-minute files, one
-        folder per day. ${isRx() ? 'It is off each time Play RX starts.' : "The Replay page plays it back against each race's laps."} Live video never waits on it. The
+        folder per day. ${isRx() ? 'It is off each time RaceVRX starts.' : "The Replay page plays it back against each race's laps."} Live video never waits on it. The
         <b>Record</b> button on the Live page is this same switch.</div>
         <div class="setting-d" id="dvr-now"></div></div>
         <input type="checkbox" class="switch" data-s="dvr_on"></div>
@@ -1231,7 +1233,7 @@ views.node = el => {
   el.innerHTML = `
     <div class="view-head"><h1>Feed node</h1><span class="sub">Share cameras: more adapters than one PC's USB can carry, on a second PC.</span></div>
     <div class="card"><div class="card-h"><div><h3>This PC as a feed node</h3>
-        <div class="faint">Its adapters receive feeds for another PC running Play RX on the network (the main PC), which picks the channels and shows and sends the video.</div></div>
+        <div class="faint">Its adapters receive feeds for another PC running RaceVRX on the network (the main PC), which picks the channels and shows and sends the video.</div></div>
         <div class="spacer"></div><input type="checkbox" class="switch" id="nd-on"></div>
       <div class="card-b stack" id="nd-body"></div></div>
     <div class="card" id="nd-race"><div class="card-h"><div><h3>On the main PC</h3>
@@ -1372,12 +1374,12 @@ const NEWS_KIND = {new: ['New', 'pill-good'], better: ['Better', 'pill-accent'],
 const newsApp = () => (isRx() ? 'rx' : 'league');
 // (a change's text; [name](https://github.com/name) in it: whoever is thanked, a link that opens in the browser)
 const newsText = t => esc(t).replace(/\[([^\]]+)\]\((https:\/\/github\.com\/[\w-]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-const newsRows = list => list.map(e => `<section class="news-v"><div class="news-h"><b>${esc(e.v)}</b><span>${
+const newsRows = list => list.map(e => `<section class="news-v"><div class="news-h"><b>${esc(verName(e.v))}</b><span>${
   new Date(e.d + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'})}</span></div>
   <ul>${e.c.map(([k, t]) => `<li><span class="pill plain ${NEWS_KIND[k][1]}">${NEWS_KIND[k][0]}</span><span>${newsText(t)}</span></li>`).join('')}</ul></section>`).join('');
 views.news = el => {
   const all = logFor(newsApp()), ver = S.state?.version || '';
-  el.innerHTML = `<div class="view-head"><h1>What's new</h1><span class="muted">${ver ? 'You have ' + esc(ver) : ''}</span><div class="spacer"></div>
+  el.innerHTML = `<div class="view-head"><h1>What's new</h1><span class="muted">${ver ? 'You have ' + esc(ver) + (S.state?.base_version ? ', based on Play RX ' + esc(S.state.base_version) : '') : ''}</span><div class="spacer"></div>
     <input class="input news-find" id="news-find" type="search" placeholder="Find a change" aria-label="Find a change"></div>
     <div class="card"><div class="card-b news" id="news-list"></div></div>`;
   const show = () => {
