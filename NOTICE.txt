@@ -1,7 +1,11 @@
-Play RX
+RaceVRX
 =======
 
-Play RX receives analog and HDZero 5.8 GHz FPV video with RTL8812BU USB Wi-Fi adapters used
+RaceVRX is a modified version of Play RX by scerstt (https://github.com/scerstt/PlayRX), GPL-2.0, changed since
+December 2026: name, logo, colors, version numbers, and features listed under What's new in the app. Not made or
+supported by the author of Play RX.
+
+RaceVRX receives analog and HDZero 5.8 GHz FPV video with RTL8812BU USB Wi-Fi adapters used
 as software-defined radios, and serves each feed's video to the app window, to OBS, to FPV
 Trackside and (on Windows) as cameras for other programs. It can record the feeds as video
 files.
@@ -17,7 +21,7 @@ even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE
 GNU General Public License for more details.
 
 The complete source code of this version is on the project's GitHub page, with each
-release (playrx-source-<version>.tar.gz) and in the repository.
+release (racevrx-source-<version>.tar.gz) and in the repository.
 
 Built with
 ----------
@@ -42,12 +46,12 @@ Built with
 Firmware
 --------
 devourer includes Realtek's firmware for the RTL8822B chip (hal/hal8822b_fw.c), which is
-built into the Play RX program and loaded onto the adapter. It belongs to Realtek, is not covered by
+built into the RaceVRX program and loaded onto the adapter. It belongs to Realtek, is not covered by
 the GPL, and is distributed as devourer distributes it.
 
 Your data
 ---------
-Settings, feeds and adapter names are kept in %APPDATA%\Play RX (Windows),
+Settings, feeds and adapter names are kept in Play RX's folder: %APPDATA%\Play RX (Windows),
 ~/Library/Application Support/Play RX (macOS) or ~/.local/share/play-rx (Linux).
 Uninstalling leaves them in place.
 

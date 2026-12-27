@@ -1,4 +1,11 @@
-# Play RX
+<img src="web/logo.svg" width="72" alt="">
+
+# RaceVRX
+
+**RaceVRX is a fork of [Play RX](https://github.com/scerstt/PlayRX) by scerstt**, with its own name, look and version
+numbers (from 0.1.0; [VERSION-PLAYRX](VERSION-PLAYRX) has the Play RX release it is based on). The Windows app and
+installer are RaceVRX; the macOS and Linux packages are still named Play RX, and the guide below uses that name for what
+both apps share. RaceVRX uses Play RX's settings folder, so changing over keeps your feeds and settings.
 
 **Analog and HDZero 5.8 GHz FPV video on a PC or Mac**, received with cheap **RTL8812BU USB Wi-Fi adapters** used as
 software-defined radios. Each adapter receives one quad. Play RX decodes the picture and shows it in its window, in
@@ -160,7 +167,7 @@ guides have their own.
 
 1. Plug the adapter straight into a **USB 3** port (usually blue), not through a hub.
 2. Close Play RX.
-3. Open the **Start** menu, type **Set up adapters** and open **Play RX - Set up adapters**. Click **Yes** when Windows
+3. Open the **Start** menu, type **Set up adapters** and open **RaceVRX - Set up adapters**. Click **Yes** when Windows
    asks.
 4. It lists the adapters it found. Press **Y**. If it warns that one looks like this PC's own Wi-Fi, press **Enter** to
    leave everything as it is.
@@ -229,13 +236,13 @@ up or the log shows `decode` near 100%:
 
 Windows 10 or 11, 64-bit, with the Microsoft Edge WebView2 Runtime (part of Windows 11 and most Windows 10 PCs).
 
-1. Download `PlayRX-Setup-<version>.exe` from [Releases](../../releases/latest).
+1. Download `RaceVRX-Setup-<version>.exe` from [Releases](../../releases/latest).
 2. Run it. The installer isn't code-signed, so Windows SmartScreen may say *Windows protected your PC*: click
    **More info → Run anyway**.
 3. Plug the adapters in **before** installing and leave **Set up the USB adapters now** ticked. Play RX drives
    the adapters itself through libusb, so they need Windows' generic **WinUSB** driver instead of their Wi-Fi
    driver. The installer lists every RTL8812BU plugged in and asks before it changes them; it warns when one looks
-   like the PC's own Wi-Fi (then choose No). A new adapter later: Start menu → **Play RX - Set up adapters**. An
+   like the PC's own Wi-Fi (then choose No). A new adapter later: Start menu → **RaceVRX - Set up adapters**. An
    adapter set to WinUSB no longer works as a Wi-Fi card until its Wi-Fi driver is reinstalled. Don't use Zadig for
    this: with every device listed, one wrong pick replaces the driver of the PC's own Wi-Fi, Bluetooth or keyboard. If an adapter stops working after a Windows update, see
    [below](#adapter-stopped-working-after-a-windows-update).
@@ -321,7 +328,7 @@ from a video or from someone else. In steps 4 and 5, put yours in place of `oemN
 ### Step 6: Put the receiver driver back
 
 1. Check that Play RX is closed and your receiver adapters are plugged in.
-2. Open the **Start** menu, type **Set up adapters** and open **Play RX - Set up adapters**. Click **Yes** when Windows
+2. Open the **Start** menu, type **Set up adapters** and open **RaceVRX - Set up adapters**. Click **Yes** when Windows
    asks.
 3. It lists the adapters it found. Press **Y**. If it warns that one looks like this PC's own Wi-Fi, press **Enter** to
    leave everything as it is.
@@ -380,16 +387,16 @@ cmake -S . -B build -G Ninja
 cmake --build build
 ```
 
-That gives `build/PlayRX.exe`, `build/PlayLeagueCam.dll` (the virtual cameras; the name is historical) and
-`build/PlayRX_sim.exe`. Each release also has `playrx-source-<version>.tar.gz`: the same source with the
+That gives `build/RaceVRX.exe`, `build/PlayLeagueCam.dll` (the virtual cameras; the name is historical) and
+`build/RaceVRX_sim.exe`. Each release also has `racevrx-source-<version>.tar.gz`: the same source with the
 submodules and patches already in place, so it builds without git or `git apply` (this is also what the macOS
 and Linux guides use).
 
-- **Without hardware:** `PlayRX_sim.exe` runs the whole app with simulated adapters and transmitters. Make test
+- **Without hardware:** `RaceVRX_sim.exe` runs the whole app with simulated adapters and transmitters. Make test
   transmitters first, e.g. `mkdir rec && build/gen_testsignal.exe rec/sim_R1 --mhz 5658 --label R1` (and
   `rec/sim_R3 --mhz 5732 --label R3` …); the simulator uses every `rec/sim_*.cs16` (with its `.json`).
 - **The installer:** `scripts/build-libwdi.sh` (the driver step, optional), then `scripts/package.sh` →
-  `dist/PlayRX-Setup-<version>.exe`. `scripts/make-source.sh` → `dist/playrx-source-<version>.tar.gz`.
+  `dist/RaceVRX-Setup-<version>.exe`. `scripts/make-source.sh` → `dist/racevrx-source-<version>.tar.gz`.
 - **The adapter's on-chip programs** (small MIPS programs that run on the adapter's own CPU) come prebuilt in
   `fw/prebuilt-fw`. To assemble them from wifi-sdr's source instead: `scripts/setup-msys2.sh --mipsel`, then
   `cmake -S . -B build -G Ninja -DARX_ASSEMBLE_FW=ON -DMIPS_AS=/opt/mipsel/bin/mipsel-linux-gnu-as -DMIPS_LD=/opt/mipsel/bin/mipsel-linux-gnu-ld -DMIPS_OBJCOPY=/opt/mipsel/bin/mipsel-linux-gnu-objcopy`.

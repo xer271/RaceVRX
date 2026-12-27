@@ -1,11 +1,14 @@
-; Installer for Play League or Play RX (NSIS 3, from MSYS2: mingw-w64-ucrt-x86_64-nsis).
+; Installer for Play League or RaceVRX (NSIS 3, from MSYS2: mingw-w64-ucrt-x86_64-nsis).
 ; Built by scripts/package.sh, which stages the files and passes:
-;   PRODUCT  "Play League" | "Play RX"     EXE      PlayLeague.exe | PlayRX.exe
-;   KEY      registry / uninstall key      VERSION  x.y.z.build (VERSION file)
+;   PRODUCT  "Play League" | "RaceVRX"     EXE      PlayLeague.exe | RaceVRX.exe
+;   KEY      registry / uninstall key      VERSION  x.y.z (VERSION file)
 ;   STAGE    the staged files (exe, DLLs, web\, licenses\, NOTICE.txt, driver\)
 ;   OUTFILE  the setup .exe to write
 ; Installs for all users into Program Files (64-bit), adds Start menu and desktop shortcuts and an uninstaller.
-; The apps keep their data in %APPDATA%\<product>; uninstalling leaves it.
+;   ICON     the .ico of the setup, the uninstaller and the app
+;   REPLACES the name of the app this one takes the place of ("Play RX"), REPLACES_KEY its uninstall key and
+;            REPLACES_EXE its program: found installed, setup offers to remove it (its settings stay and are used)
+; The apps keep their data in %APPDATA%\<product> (RaceVRX: Play RX's folder); uninstalling leaves it.
 
 Unicode true
 !include "MUI2.nsh"
@@ -25,7 +28,7 @@ InstallDirRegKey HKLM "Software\${PRODUCT}" "InstallDir"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 BrandingText "${PRODUCT} ${VERSION}"
-VIProductVersion "${VERSION}"  ; VERSION is x.y.z.build
+VIProductVersion "${VERSION}.0"  ; (it wants four numbers)
 VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "FileVersion" "${VERSION}"
@@ -33,6 +36,8 @@ VIAddVersionKey "FileDescription" "${PRODUCT} setup"
 VIAddVersionKey "LegalCopyright" "GPL-2.0"
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "${ICON}"
+!define MUI_UNICON "${ICON}"
 !ifdef DRIVER
   !define DRIVER_TEXT "They need the WinUSB driver, which setup can install for the adapters plugged in now (it lists them and asks first); you can run it again later from the Start menu (${PRODUCT} - Set up adapters)."
 !else
@@ -51,8 +56,40 @@ VIAddVersionKey "LegalCopyright" "GPL-2.0"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+; A program that is running cannot be replaced or removed: ask for it to be closed. Leaves setup on Cancel.
+!macro WaitClosed PATH NAME
+  ${Do}
+    ${IfNot} ${FileExists} "${PATH}"
+      ${ExitDo}
+    ${EndIf}
+    ClearErrors
+    FileOpen $9 "${PATH}" a
+    ${IfNot} ${Errors}
+      FileClose $9
+      ${ExitDo}
+    ${EndIf}
+    ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${NAME} is running. Close it, then click Retry." /SD IDCANCEL IDCANCEL`
+      Abort "${NAME} is running"
+    ${EndIf}
+  ${Loop}
+!macroend
+
 Section "${PRODUCT}" SecApp
   SectionIn RO
+  !insertmacro WaitClosed "$INSTDIR\${EXE}" "${PRODUCT}"
+  !ifdef REPLACES
+    ReadRegStr $R0 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${REPLACES_KEY}" "InstallLocation"
+    ${If} $R0 != ""
+    ${AndIf} ${FileExists} "$R0\Uninstall ${REPLACES}.exe"
+      ${If} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION "${REPLACES} is installed. ${PRODUCT} takes its place and uses its settings, and the two cannot run at the same time.$\r$\n$\r$\nRemove ${REPLACES}? Its settings and recordings are kept." /SD IDYES IDYES`
+        !insertmacro WaitClosed "$R0\${REPLACES_EXE}" "${REPLACES}"
+        DetailPrint "Removing ${REPLACES}..."
+        ExecWait '"$R0\Uninstall ${REPLACES}.exe" /S _?=$R0'  ; (_?=: waits until it is done, but leaves itself)
+        Delete "$R0\Uninstall ${REPLACES}.exe"
+        RMDir "$R0"
+      ${EndIf}
+    ${EndIf}
+  !endif
   SetOutPath "$INSTDIR"
   File "${STAGE}\${EXE}"
   File "${STAGE}\*.dll"
@@ -145,6 +182,11 @@ Function .onInit
     ; an update (already installed): the adapters already have their driver, so the driver step starts unticked
     ; (tick it to set up a new adapter; or Start menu > ${PRODUCT} - Set up adapters at any time)
     ReadRegStr $0 HKLM "Software\${PRODUCT}" "InstallDir"
+    !ifdef REPLACES
+      ${If} $0 == ""
+        ReadRegStr $0 HKLM "Software\${REPLACES}" "InstallDir"
+      ${EndIf}
+    !endif
     ${If} $0 != ""
       SectionSetFlags ${SecDriver} 0
     ${EndIf}

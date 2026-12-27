@@ -9,7 +9,10 @@
 //
 // One change per line, in words a pilot understands:
 //   ['new' | 'better' | 'fixed', 'text']                    both apps
-//   ['new', 'text', 'rx']                                   Play RX only
+//   ['new', 'text', 'rx']                                   Play RX / RaceVRX only
+//
+// RaceVRX counts its own versions from 0.1.0, always three numbers. Play RX's have four. Every RaceVRX version is newer
+// than every Play RX version (cmpVer), so whoever comes from Play RX sees what is new here.
 
 // Someone else's code (or find) in a change: thank them in that change's own line, with a link to their GitHub profile,
 // written [name](https://github.com/name). Only such links work here.
@@ -17,10 +20,14 @@
 // The versions on GitHub, oldest first. The two apps do not always go out together: an entry only one of them has is
 // shown as part of the other's next version.
 export const SHIPPED = {
-  rx: ['0.9.2.44', '0.9.2.55', '0.9.2.62', '0.9.2.80', '0.9.2.108', '0.9.3.01', '0.9.3.03', '0.9.3.43', '0.9.3.44', '0.9.3.45', '0.9.3.46', '0.9.3.47', '0.9.3.64', '0.9.3.65', '0.9.3.66', '0.9.3.74', '0.9.3.82'],
+  rx: ['0.9.2.44', '0.9.2.55', '0.9.2.62', '0.9.2.80', '0.9.2.108', '0.9.3.01', '0.9.3.03', '0.9.3.43', '0.9.3.44', '0.9.3.45', '0.9.3.46', '0.9.3.47', '0.9.3.64', '0.9.3.65', '0.9.3.66', '0.9.3.74', '0.9.3.82', '0.1.0'],
 };
 
 export const LOG = [
+  {v: '0.1.0', d: '2026-12-27', c: [
+    ['new', 'Play RX is now RaceVRX: its own name, logo, purple colors and version numbers. Your feeds, names and settings are kept. Based on Play RX 0.9.3.82 by [scerstt](https://github.com/scerstt).', 'rx'],
+    ['new', 'HDZero OSD: the flight controller\'s OSD is drawn onto the picture everywhere, also in OBS and recordings. Switch it off in Settings → Picture. Thanks to [Auburn](https://github.com/Auburn), whose layout it is (fpvDROID).'],
+  ]},
   {v: '0.9.3.82', d: '2026-12-23', c: [
     ['new', 'fpvDROID, a new choice beside Diversity and Fusion on the Live page: analog video by the decoder of the fpvDROID app, with its own way of combining both antennas. In our recordings of a weak signal it held the picture together where Diversity broke up, and it uses much less processor than Fusion. Diversity stays the default. Thanks to [Auburn](https://github.com/Auburn), who wrote it.'],
     ['new', 'Four switches for it in Settings → Picture: Weak signal recovery (brings shapes back out of the static), Noise filter, Hide static rows and Auto levels. Thanks to [Auburn](https://github.com/Auburn).'],
@@ -155,16 +162,19 @@ export const LOG = [
     ['fixed', 'Removing a feed shows straight away.', 'rx'],
     ['fixed', 'Mac: the app builds again with the FPV Trackside streams in it.'],
   ]},
-  {v: '0.9.2', d: '2026-11-16', c: [
+  {v: '0.9.2.0', d: '2026-11-16', c: [
     ['new', 'FPV Trackside: every feed as its own video stream.'],
     ['new', 'Each feed as a camera in Windows, for Discord, OBS and others.'],
   ]},
-  {v: '0.9.1', d: '2026-11-16', c: [
+  {v: '0.9.1.0', d: '2026-11-16', c: [
     ['new', 'Analog 5.8 GHz video from RTL8812BU USB Wi-Fi adapters, one feed for each, in the app and in OBS. Built on the work of [gilankpam](https://github.com/gilankpam) (kepyur, the video decoder), [snokvist](https://github.com/snokvist) (wifi-sdr, the adapter\'s raw signal) and [OpenIPC](https://github.com/OpenIPC) (devourer, the adapter\'s driver): thank you.'],
   ]},
 ];
 
-const parts = v => String(v || '').split('.').map(Number);
+// Play RX's (four numbers) or RaceVRX's own (three): RaceVRX's all come after Play RX's
+const isBase = v => String(v || '').split('.').length > 3;
+export const verName = v => (isBase(v) ? 'Play RX ' + v : v);
+const parts = v => [isBase(v) ? 0 : 1, ...String(v || '').split('.').map(Number)];
 // < 0, 0, > 0: is version a older than, the same as or newer than b
 export const cmpVer = (a, b) => {
   const x = parts(a), y = parts(b);
