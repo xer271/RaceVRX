@@ -193,9 +193,9 @@ void Radio::handle_watch_hdz(Bank &b) {
     req = _req_hz;
   }
   if (std::fabs(b.centre_hz + b.shift_hz - req) > 1e3 || b.fs != 40e6) return;  // from before the retune
+  bool framing;
   {  // the band: normal (720p60, 540p90, 1080p30) or narrow (540p60), by trying
     const int64_t now = now_ms();
-    bool framing;
     {
       std::lock_guard<std::mutex> l(_m);
       framing = _hlast_frame_ms >= 0 && now - _hlast_frame_ms < 1000;
@@ -241,6 +241,7 @@ void Radio::handle_watch_hdz(Bank &b) {
   unpack_b(b, _iqb);                // both paths, for a recording
   measure(b);
   record_bank(b);
+  probe_system(b, framing);
   hdz_gain(b);
   hdz_send(_hiq.size() / 2, two, false, b.t_s);
 }

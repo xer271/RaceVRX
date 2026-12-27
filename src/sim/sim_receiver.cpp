@@ -266,6 +266,7 @@ void Receiver::worker() {
   // each adapter starts the recordings at its own place, so two adapters on one channel are not identical
   std::vector<size_t> pos(recs.size());
   std::vector<double> ph(recs.size(), 0);
+  std::vector<char> off(recs.size(), 0);  // for tests: a transmitter is off while the file RECORDING.off exists
   for (size_t r = 0; r < recs.size(); r++) pos[r] = (static_cast<size_t>(me) * 977777 * 2) % recs[r]->iq.size();
   std::vector<std::complex<float>> acc(N);
   bool lost = false;
@@ -339,7 +340,11 @@ void Receiver::worker() {
       const auto &rec = *recs[r];
       const double move = rec.centre - m.centre_hz;
       const size_t len = rec.iq.size();
-      if (lost || std::fabs(move) >= 30e6) {
+      if (seq % 100 == 0) {
+        std::error_code ec;
+        off[r] = std::filesystem::exists(rec.path + ".off", ec);
+      }
+      if (lost || off[r] || std::fabs(move) >= 30e6) {
         pos[r] = (pos[r] + 2 * N * dec) % len;  // keep time running while out of band
         continue;
       }

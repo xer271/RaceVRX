@@ -214,7 +214,7 @@ struct NetFeed::State {
   mutable std::mutex m;  // the fields below
   std::string error, status, name, channel;
   double mhz = 0, gain_db = 30;
-  bool hdz = false;
+  bool hdz = false, auto_system = false;
   uint64_t pilot_gen = 0;
 };
 
@@ -245,15 +245,15 @@ void NetFeed::start(const std::string &id, const std::string &key, const std::st
       // 1. ask the node for a slot for this pilot (the same one again after a reconnect)
       std::string name, channel, out;
       double mhz, gain;
-      bool hdz;
+      bool hdz, autos;
       uint64_t gen;
       {
         std::lock_guard<std::mutex> l(st->m);
-        name = st->name, channel = st->channel, mhz = st->mhz, gain = st->gain_db, hdz = st->hdz, gen = st->pilot_gen;
+        name = st->name, channel = st->channel, mhz = st->mhz, gain = st->gain_db, hdz = st->hdz, autos = st->auto_system, gen = st->pilot_gen;
       }
       std::ostringstream b;
       b << "{\"key\":\"" << jesc(st->key) << "\",\"name\":\"" << jesc(name) << "\",\"mhz\":" << mhz << ",\"channel\":\"" << jesc(channel) << "\",\"gain_db\":" << gain
-        << ",\"system\":\"" << (hdz ? "hdzero" : "analog") << "\"}";
+        << ",\"system\":\"" << (hdz ? "hdzero" : "analog") << "\",\"auto_system\":" << (autos ? "true" : "false") << "}";
       const int code = http_request(st->host, st->port, "POST", "/api/node/feed", b.str(), out);
       const int slot = static_cast<int>(jnum_(out, "slot"));
       if (code != 200 || slot < 1) {
@@ -285,10 +285,10 @@ void NetFeed::start(const std::string &id, const std::string &key, const std::st
           std::lock_guard<std::mutex> l(st->m);
           if (st->pilot_gen != gen) {
             gen = st->pilot_gen;
-            name = st->name, channel = st->channel, mhz = st->mhz, gain = st->gain_db, hdz = st->hdz;
+            name = st->name, channel = st->channel, mhz = st->mhz, gain = st->gain_db, hdz = st->hdz, autos = st->auto_system;
             std::ostringstream u;
             u << "{\"key\":\"" << jesc(st->key) << "\",\"name\":\"" << jesc(name) << "\",\"mhz\":" << mhz << ",\"channel\":\"" << jesc(channel) << "\",\"gain_db\":" << gain
-              << ",\"system\":\"" << (hdz ? "hdzero" : "analog") << "\"}";
+              << ",\"system\":\"" << (hdz ? "hdzero" : "analog") << "\",\"auto_system\":" << (autos ? "true" : "false") << "}";
             std::thread([h = st->host, p = st->port, body = u.str()] { std::string o; http_request(h, p, "POST", "/api/node/feed", body, o); }).detach();
           }
         }
@@ -378,11 +378,11 @@ void NetFeed::stop(bool release) {
   _id.clear();
 }
 
-void NetFeed::set_pilot(const std::string &name, double mhz, const std::string &channel, double gain_db, bool hdz) {
+void NetFeed::set_pilot(const std::string &name, double mhz, const std::string &channel, double gain_db, bool hdz, bool auto_system) {
   if (!_st) return;
   std::lock_guard<std::mutex> l(_st->m);
-  if (_st->name == name && _st->mhz == mhz && _st->channel == channel && _st->gain_db == gain_db && _st->hdz == hdz) return;
-  _st->name = name, _st->mhz = mhz, _st->channel = channel, _st->gain_db = gain_db, _st->hdz = hdz;
+  if (_st->name == name && _st->mhz == mhz && _st->channel == channel && _st->gain_db == gain_db && _st->hdz == hdz && _st->auto_system == auto_system) return;
+  _st->name = name, _st->mhz = mhz, _st->channel = channel, _st->gain_db = gain_db, _st->hdz = hdz, _st->auto_system = auto_system;
   _st->pilot_gen++;
 }
 bool NetFeed::connected() const { return _st && _st->connected; }

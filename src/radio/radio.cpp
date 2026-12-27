@@ -285,6 +285,49 @@ Kind Radio::watch_kind() const {
   return _watch_kind;
 }
 
+Radio::Heard Radio::heard_other() const {
+  std::lock_guard<std::mutex> l(_m);
+  return _mode == Mode::Watch && _other_epoch == _mode_epoch ? _other : Heard::Nothing;
+}
+
+void Radio::probe_system(const Bank &b, bool picture) {
+  const int64_t t = now_ms();
+  const auto answer = [&](Heard h) {
+    std::lock_guard<std::mutex> l(_m);
+    _other = h;
+    _other_epoch = _epoch_seen;
+  };
+  if (picture) {
+    if (_phits) answer(Heard::Nothing);
+    _pa.clear(), _pb.clear();
+    _phits = 0;
+    _probe_ms = t + kProbeMs;
+    return;
+  }
+  if (t < _probe_ms) return;
+  if (!_pa.empty() && b.seq != _pseq + 1) _pa.clear(), _pb.clear();  // a hole: from here again
+  _pseq = b.seq;
+  _pa.insert(_pa.end(), _iq.begin(), _iq.end());
+  _pb.insert(_pb.end(), _iqb.begin(), _iqb.end());
+  if (_pa.size() < arx::Which::kSeconds * b.fs) return;
+  // the better antenna for each: the other may have nothing on it
+  const arx::Heard a = _which.look(_pa.data(), _pa.size(), b.fs, b.shift_hz), c = _which.look(_pb.data(), _pb.size(), b.fs, b.shift_hz);
+  _pa.clear(), _pb.clear();
+  _probe_ms = t + kProbeMs;
+  const bool hdz = a.is_hdz() || c.is_hdz(), analog = a.is_analog() || c.is_analog();
+  const bool other = _live_kind == Kind::Hdz ? analog && !hdz : hdz && !analog;
+  const int was = _phits;
+  _phits = other ? std::min(_phits + 1, 2) : 0;
+  if (_phits == 2 && was < 2) {
+    KP_LOGI("radio: %s heard here (HDZero %.2f, narrow %.2f, analog %.2f)", hdz ? "HDZero" : "analog video", std::max(a.hdz, c.hdz),
+            std::max(a.hdz_narrow, c.hdz_narrow), std::max(a.analog, c.analog));
+    if (hdz) _hnarrow = std::max(a.hdz_narrow, c.hdz_narrow) > std::max(a.hdz, c.hdz);  // the band to try first
+    answer(hdz ? Heard::Hdz : Heard::Analog);
+  } else if (was == 2 && !_phits) {
+    answer(Heard::Nothing);
+  }
+}
+
 void Radio::idle() {
   std::lock_guard<std::mutex> l(_m);
   _mode = Mode::Idle;
@@ -412,6 +455,9 @@ void Radio::dsp_loop() {
       _heard = _flat_tries = 0, _flat_since = 0, _fe_renew = false;
       _lv_comp_db = _lv_comp_next = 0;
       _lv_comp_delay = 0;
+      _pa.clear(), _pb.clear();
+      _phits = 0;
+      _probe_ms = now_ms() + 2 * kProbeMs;  // (the retune, and the gain finding its place)
       if (mode == Mode::Watch) {
         std::lock_guard<std::mutex> l(_m);
         _live_kind = _watch_kind;
@@ -601,6 +647,14 @@ void Radio::handle_watch(Bank &b) {
   unpack_b(b, _iqb);  // always: cheap
   measure(b);
   record_bank(b);  // both paths as they came in
+  {
+    bool picture;
+    {
+      std::lock_guard<std::mutex> l(_m);
+      picture = !_vstats.acquiring && _vstats.lock_recent > 0.5f;  // (as the status tells it)
+    }
+    probe_system(b, picture);
+  }
   if (comb != _combine_was || b.fs != _comb_fs) {
     _comb.reset(b.fs);
     if (comb != _combine_was && !fpvd) KP_LOGI("radio: video antennas %s", comb ? "A + B combined" : "A only");

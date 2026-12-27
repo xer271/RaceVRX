@@ -87,6 +87,11 @@ const antToast = () => ({diversity: 'Diversity: both antennas combined', fusion:
 const usedSlots = () => (S.state ? S.state.slots.filter(s => s.used) : []);
 const raceOf = n => S.race?.pilots[n - 1];
 
+// A feed kept on HDZero (not Auto, which goes back to analog on any other channel)
+const hdzOnly = p => p.system === 'hdzero' && !p.auto_system;
+// What to send for a System choice: 'auto', or one system and no other
+const systemBody = v => v === 'auto' ? {system: 'auto'} : {system: v, auto_system: false};
+
 // <option>s for a channel picker: the bands enabled in Settings, plus the current channel if it is in a band
 // that has since been turned off. Values are channel names ("R7"); data-mhz carries the frequency.
 // hdz: an HDZero pilot's picker: Raceband only (HDZero transmits on R1..R8 alone)
@@ -509,8 +514,8 @@ views.live = (el, arg) => {
         tiles.set(s.slot, t);
         tilesEl.append(t);
       }
-      const sel = t.querySelector('.tile-sel'), selSig = s.channel + '/' + s.system + '/' + Math.round(s.mhz) + '/' + S.settings.bands.join('') + '/' + S.channels.length;
-      if (sel.dataset.sig !== selSig && document.activeElement !== sel) { sel.dataset.sig = selSig; sel.innerHTML = channelOptions(s.mhz, s.channel, s.system === 'hdzero'); }
+      const sel = t.querySelector('.tile-sel'), selSig = s.channel + '/' + s.system + '/' + s.auto_system + '/' + Math.round(s.mhz) + '/' + S.settings.bands.join('') + '/' + S.channels.length;
+      if (sel.dataset.sig !== selSig && document.activeElement !== sel) { sel.dataset.sig = selSig; sel.innerHTML = channelOptions(s.mhz, s.channel, hdzOnly(s)); }
       t.hidden = focus && focus !== s.slot && want.has(focus);
       t.classList.toggle('wide', !!s.wide);  // a 16:9 camera: a 16:9 tile
       if (!t.querySelector('.tile-rec')) t.querySelector('.tile-cap').insertAdjacentHTML('beforeend', '<i class="rec-dot tile-rec" title="Being recorded"></i>');
@@ -610,7 +615,7 @@ views.pilots = el => {
   function update() {
     const slots = usedSlots();
     // rebuild only when the set of pilots changes (and not while someone is typing in the table)
-    const s = slots.map(p => p.slot + ':' + p.name + ':' + p.pilot_id + ':' + p.mhz + ':' + p.channel + ':' + p.system + ':' + p.gain_db + ':' + p.pin + ':' + (p.pin ? '' : p.adapter) + ':' + p.video + ':' + p.shape).join('|') + '/' + CAPTURES.map(c => c.id).join(',') + '/' + S.settings.bands.join('') + '/' + list.length +
+    const s = slots.map(p => p.slot + ':' + p.name + ':' + p.pilot_id + ':' + p.mhz + ':' + p.channel + ':' + p.system + ':' + p.auto_system + ':' + p.gain_db + ':' + p.pin + ':' + (p.pin ? '' : p.adapter) + ':' + p.video + ':' + p.shape).join('|') + '/' + CAPTURES.map(c => c.id).join(',') + '/' + S.settings.bands.join('') + '/' + list.length +
       '/' + (S.state?.adapters || []).map(a => a.id + '=' + a.label).join(',');
     const inUse = new Set(slots.map(p => p.pilot_id).filter(Boolean));
     if (s !== sig && !editing(rows)) {
@@ -630,8 +635,8 @@ views.pilots = el => {
           <div class="sl-acts">${p.video ? '' : `<button class="btn btn-sm btn-ghost" data-act="record" title="Save ${recSecs(p)} second${recSecs(p) === 1 ? '' : 's'} of this slot's raw radio signal from both antennas (${recSecs(p) === 1 ? 'about 320' : 'about 480'} MB) to the rec folder. ${p.system === 'hdzero' ? 'For an HDZero quad that doesn&#39;t show a picture, for example: send us the files so we can teach the decoder its format.' : 'Press it while the picture is breaking up: the files let us compare ways of cleaning it up on your own signal.'}">Record signal</button>`}<button class="btn btn-sm" data-act="remove" title="Remove from slot ${p.slot}">Remove</button></div></div>
         <div class="sl-body">
           <section class="sl-sec sl-radio"><div class="rc-sec-h">Radio</div><div class="sl-grid">
-            ${fld('System', `<select class="select" data-k="system"><option value="analog" ${p.system === 'hdzero' ? '' : 'selected'}>Analog</option><option value="hdzero" ${p.system === 'hdzero' ? 'selected' : ''}>HDZero</option></select>`, 'The video system the pilot flies. HDZero: Raceband channels only, decoded at 40 MS/s (about one CPU core per HDZero pilot).')}
-            ${fld('Channel', `<select class="select" data-k="mhz">${channelOptions(p.mhz, p.channel, p.system === 'hdzero')}</select>`)}
+            ${fld('System', `<select class="select" data-k="system"><option value="auto" ${p.auto_system ? 'selected' : ''}>Auto · ${p.system === 'hdzero' ? 'HDZero' : 'analog'}</option><option value="analog" ${!p.auto_system && p.system !== 'hdzero' ? 'selected' : ''}>Analog</option><option value="hdzero" ${!p.auto_system && p.system === 'hdzero' ? 'selected' : ''}>HDZero</option></select>`, 'The video system the pilot flies. Auto: found from the signal, and changed when a quad on the other system comes on. HDZero: Raceband channels only, decoded at 40 MS/s (about one CPU core per HDZero pilot).')}
+            ${fld('Channel', `<select class="select" data-k="mhz">${channelOptions(p.mhz, p.channel, hdzOnly(p))}</select>`)}
             ${fld('Video', `<select class="select" data-k="video">${videoOpts(p)}</select>`, 'Video from the adapter, or from a USB video receiver / capture card (set its channel on the receiver itself). With USB video the adapter only times laps (none needed with RotorHazard).')}
             ${fld('Adapter', `<select class="select" data-k="adapter">${adapterOpts(p)}</select>`, 'Which adapter this slot uses. Auto: whichever is free. Name adapters on Adapters &amp; scan.')}
             ${fld('<span data-k="abhow">Diversity</span>', '<span class="sl-val" data-k="abinfo"></span>', 'Both antennas used together: Diversity, Fusion or fpvDROID, chosen on the Live page')}
@@ -683,10 +688,10 @@ views.pilots = el => {
       toast(!c ? `Slot ${n}: video from the adapter` : c.net ? `Slot ${n}: video from feed node ${c.name} (it tunes to ${S.state.slots[n - 1].channel} itself)` : `Slot ${n}: video from ${c.name}. Set the receiver to ${S.state.slots[n - 1].channel} yourself.`);
     }
     else if (k === 'system') {
-      await post(`/api/pilots/${n}`, {system: e.target.value});
+      await post(`/api/pilots/${n}`, systemBody(e.target.value));
       await pollState();
       const sl = S.state.slots[n - 1];
-      toast(e.target.value === 'hdzero' ? `Slot ${n}: HDZero on ${sl.channel}` : `Slot ${n}: analog video`);
+      toast(e.target.value === 'auto' ? `Slot ${n}: analog or HDZero, found from the signal` : e.target.value === 'hdzero' ? `Slot ${n}: HDZero on ${sl.channel}` : `Slot ${n}: analog video`);
     }
     else if (k === 'shape') {
       await post(`/api/pilots/${n}`, {shape: Number(e.target.value)});
@@ -1489,21 +1494,21 @@ views.setup = (el, arg) => {
   }, {
     t: 'First picture', h: 'Get your first picture', vid: true,
     ok: () => slot()?.state === 'locked',
-    html: () => `<p class="su-lead">Power up a quad a few metres away, then choose its video system and channel. If you don't know the channel, let ${app} look for it.</p>
-      <div class="su-form"><div class="field"><span>Video system</span><div class="seg su-seg" id="su-sys"><button data-v="analog">Analog</button><button data-v="hdzero">HDZero</button></div></div>
+    html: () => `<p class="su-lead">Power up a quad a few metres away, then choose its channel. Auto finds out whether it is analog or HDZero. If you don't know the channel, let ${app} look for it.</p>
+      <div class="su-form"><div class="field"><span>Video system</span><div class="seg su-seg" id="su-sys"><button data-v="auto">Auto</button><button data-v="analog">Analog</button><button data-v="hdzero">HDZero</button></div></div>
         <label class="field"><span>Channel</span><select class="select" id="su-ch"></select></label></div>
       <div class="su-scan"><button class="btn" id="su-scan">Find my quad</button><span class="hint" id="su-scanmsg"></span></div>
       <div class="su-found" id="su-found"></div>
       <div class="su-tip" id="su-tip"></div>`,
     mount() {
-      const sel = $('#su-ch', el), sys = () => SU.sys || slot()?.system || 'analog';
+      const sel = $('#su-ch', el), slotSys = s => s.auto_system ? 'auto' : s.system || 'analog', sys = () => SU.sys || (slot() ? slotSys(slot()) : 'auto');
       const fill = () => {
         const s = slot(), hdz = sys() === 'hdzero';
         for (const b of $$('#su-sys button', el)) b.classList.toggle('on', b.dataset.v === sys());
         // every band, not only those switched on: someone new does not know theirs is off (choosing one switches it on)
         sel.innerHTML = '<option value="">Choose…</option>' + BANDS.filter(b => !hdz || b.value === 'R').map(b => `<optgroup label="${esc(b.label)}">${S.channels.filter(c => c.band === b.value)
           .map(c => `<option value="${esc(c.name)}" data-mhz="${c.mhz}">${esc(c.name)} · ${c.mhz}</option>`).join('')}</optgroup>`).join('');
-        sel.value = s && (s.system || 'analog') === sys() ? s.channel : '';
+        sel.value = s && slotSys(s) === sys() ? s.channel : '';
         if (sel.selectedIndex < 0) sel.value = '';
       };
       this.fill = fill;
@@ -1513,7 +1518,7 @@ views.setup = (el, arg) => {
           if (band && !S.settings.bands.includes(band)) S.settings = await post('/api/settings', {bands: [...S.settings.bands, band]});
           let n = slot()?.slot;
           if (!n) { n = (await post('/api/pilots', {name: '', pilot_id: 0, channel, mhz})).slot; suMade(n); }
-          await post(`/api/pilots/${n}`, {system: sys(), channel, mhz});
+          await post(`/api/pilots/${n}`, {...systemBody(sys()), channel, mhz});
           await pollState();
           fill();
         } catch (err) { toast(err.status === 409 ? 'All 8 slots are in use' : 'Could not tune to it'); }
@@ -1522,7 +1527,7 @@ views.setup = (el, arg) => {
         SU.sys = b.dataset.v;
         const s = slot(), c = s && S.channels.find(x => x.name === s.channel);
         fill();
-        if (c && (SU.sys === 'analog' || c.band === 'R')) this.tune(c.name, c.mhz);
+        if (c && (SU.sys !== 'hdzero' || c.band === 'R')) this.tune(c.name, c.mhz);
       };
       sel.onchange = () => { const c = chosen(sel); sel.blur(); if (c.channel) this.tune(c.channel, c.mhz); };
       // looking needs an adapter nobody uses: with one adapter, the feed setup added steps aside for it
@@ -1530,7 +1535,7 @@ views.setup = (el, arg) => {
         try {
           if (!S.state.scan.spare && SU.made && usedSlots().some(s => s.slot === SU.made)) { await post(`/api/pilots/${SU.made}/remove`); suMade(0); }
           for (let i = 0; i < 20 && !S.state.scan.spare; i++) { await new Promise(r => setTimeout(r, 250)); await pollState(); }
-          SU.sys = 'analog';
+          SU.sys = 'auto';
           fill();
           SU.wantScan = true;
           await post('/api/scan');
@@ -1539,13 +1544,13 @@ views.setup = (el, arg) => {
       };
       $('#su-found', el).addEventListener('click', e => {
         const b = e.target.closest('[data-mhz]');
-        if (b) { SU.sys = 'analog'; this.tune(b.dataset.ch, Number(b.dataset.mhz)); }
+        if (b) { SU.sys = 'auto'; this.tune(b.dataset.ch, Number(b.dataset.mhz)); }
       });
       fill();
       this.sig = '';
     },
     update() {
-      const s = slot(), sc = S.state.scan, sig = s ? `${s.slot}/${s.channel}/${s.system}` : '';
+      const s = slot(), sc = S.state.scan, sig = s ? `${s.slot}/${s.channel}/${s.system}/${s.auto_system}` : '';
       if (sig !== this.sig && document.activeElement !== $('#su-ch', el)) { this.sig = sig; this.fill(); }
       const can = sc.spare || (SU.made && s?.slot === SU.made), b = $('#su-scan', el);
       b.disabled = sc.running || !can;
@@ -1556,7 +1561,7 @@ views.setup = (el, arg) => {
       const fb = $('#su-found', el);
       if (fb.dataset.h !== f) fb.dataset.h = f, fb.innerHTML = f;
       const tip = !s || sc.running ? '' : s.state === 'locked' ? '<b class="ok-t">That works.</b> You have a picture.'
-        : s.state === 'no_signal' ? `<b>No picture yet?</b> Check the quad is on <b>${esc(s.channel)}</b> (${Math.round(s.mhz)} MHz), is not in pit mode, and that Analog or HDZero matches its video system. ${s.system === 'hdzero' ? 'HDZero can take a few seconds to appear.' : ''}`
+        : s.state === 'no_signal' ? `<b>No picture yet?</b> Check the quad is on <b>${esc(s.channel)}</b> (${Math.round(s.mhz)} MHz), is not in pit mode${s.auto_system ? '' : ', and that Analog or HDZero matches its video system'}. ${s.system === 'hdzero' ? 'HDZero can take a few seconds to appear.' : ''}`
         : s.state === 'opening' ? 'Starting the adapter: this takes a few seconds.'
         : s.state === 'reconnecting' ? 'Lost the adapter for a moment. Connecting to it again.'
         : s.state === 'no_adapter' ? 'No working adapter is free for this channel. Go back to step 1.'

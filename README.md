@@ -54,7 +54,7 @@ What works where:
 
 - **Live:** every feed's picture at once. Click one to show it alone, press F11 for full screen, and change a feed's
   channel right on its tile.
-- **Feeds:** each has a name, a video system (analog or HDZero) and a channel: Raceband by default; Fatshark, Boscam
+- **Feeds:** each has a name, a video system (analog, HDZero, or **Auto**, which finds out by itself) and a channel: Raceband by default; Fatshark, Boscam
   A/B/E and Lowband can be turned on. A feed can also take its picture from another computer running Play RX (a
   **feed node**), and on Windows from a USB video receiver or capture card.
 - **16:9 cameras:** **Picture** on each feed is Auto, 4:3 or 16:9. Auto follows the camera's own widescreen signal; many
@@ -67,7 +67,10 @@ What works where:
 
 ### HDZero
 
-Set a feed's **System** to **HDZero** on the Feeds page.
+Leave a feed's **System** on **Auto** (Feeds page) and it finds out by itself whether the quad on its channel sends
+analog or HDZero, usually within a second or two of the quad coming on. It only changes over when it has no picture and hears the
+other system, so a quad that crashes or flies behind a wall comes back as it was. A system set from outside (the
+RotorHazard plugin) is taken as a first guess. Choose **Analog** or **HDZero** to keep a feed on that one.
 
 - Modes: **720p60**, **540p90**, **540p60** (narrow band) and **1080p30**. Play RX finds the mode by itself.
 - Raceband channels (R1–R8) only.
@@ -182,7 +185,7 @@ guides have their own.
 2. Check that both antennas on the adapter are screwed on, and are for 5.8 GHz.
 3. Check that the feed is on the same channel as the quad. Not sure? With a spare adapter, open **Adapters & scan** and
    press **Scan the bands** to find it.
-4. On the **Feeds** page, check the feed's **System**: analog or HDZero.
+4. On the **Feeds** page, check the feed's **System**: Auto, or the one the quad flies.
 5. Bring the quad within a few metres, but not closer than 2 m. A picture now means the signal was too weak.
 
 ### The picture stutters or breaks up

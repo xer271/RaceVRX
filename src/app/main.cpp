@@ -486,6 +486,13 @@ struct Slot {
   std::string channel;  // the channel the pilot picked ("R7"), "" = whatever the frequency is
   std::string ch() const { return channel_name(mhz, channel); }
   kp::Kind kind = kp::Kind::Analog;  // the video system its radio decodes (Slots page: Analog / HDZero)
+  // HDZero moved the slot to the nearest Raceband channel: the one asked for, for when it turns out to be analog (0: none)
+  double asked_mhz = 0;
+  std::string asked_channel;
+  // the last picture it had: when, on what channel and by which decoder (System: Auto)
+  int64_t picture_ms = 0, tuned_ms = 0;  // (tuned_ms: the status is the old channel's for up to a second after)
+  double picture_mhz = 0;
+  kp::Kind picture_kind = kp::Kind::Analog;
   int64_t pilot_id = 0;  // from the pilot list (a loaded heat); 0 = a name typed into the slot
   // which slot this radio's pictures go to (changes when a warm spare's radio moves to another slot)
   std::shared_ptr<std::atomic<int>> sink = std::make_shared<std::atomic<int>>(0);
@@ -546,6 +553,10 @@ std::string g_pin[kMaxSlots + 1];
 // squeezes its picture into the 4:3 frame; slot_frame un-squeezes it, with black bars above and below, in the same
 // 4:3 frame shape (nothing that shows it changes size). g_wide: the shape in force (every tick).
 int g_shape[kMaxSlots + 1] = {};
+// Slot n finds out by itself whether its pilot flies analog or HDZero (System: Auto, the default): Slot::kind is then
+// what it decodes now, and moves to the other system when that is heard on the channel (auto_system_tick).
+bool g_fixed_system[kMaxSlots + 1] = {};  // true: the kind chosen stays
+bool auto_system(int n) { return !g_fixed_system[n]; }
 std::atomic<bool> g_wide[kMaxSlots + 1];
 // The slot's video from a capture device (a USB video receiver, a capture card): its id, "" = from the adapter.
 // The adapter (if one is free) then only times laps; with RotorHazard timing the slot needs no adapter at all.
@@ -1117,14 +1128,14 @@ void save_pilots() {
   f << "# AnalogRX pilots: slot<TAB>name<TAB>MHz<TAB>timing input (0 A, 1 B, 2 best)<TAB>enter dB<TAB>exit dB<TAB>min lap s"
        "<TAB>smoothing ms<TAB>gain dB (-1 AGC)<TAB>channel<TAB>threshold mode (0 fixed, 1 relative)<TAB>rise dB<TAB>hysteresis dB"
        "<TAB>pilot list id (0 none)<TAB>chosen adapter (USB port, empty = auto)<TAB>video device (empty = the adapter)"
-       "<TAB>video system (analog / hdzero)\n";
+       "<TAB>video system (analog / hdzero)<TAB>picture shape<TAB>system (auto / fixed)\n";
   for (int i = 1; i <= kMaxSlots; i++)
     if (active(i)) {
       const arx::GateConfig c = g_timing.config(i);
       f << i << "\t" << g_app.slots[i]->name << "\t" << g_app.slots[i]->mhz << "\t" << c.path << "\t" << c.enter_db
         << "\t" << c.exit_db << "\t" << c.min_lap_s << "\t" << c.smooth_ms << "\t" << c.gain_db << "\t"
         << g_app.slots[i]->channel << "\t" << c.mode << "\t" << c.rise_db << "\t" << c.hyst_db << "\t"
-        << g_app.slots[i]->pilot_id << "\t" << g_pin[i] << "\t" << g_vsrc[i] << "\t" << kp::kind_name(g_app.slots[i]->kind) << "\t" << g_shape[i] << "\n";
+        << g_app.slots[i]->pilot_id << "\t" << g_pin[i] << "\t" << g_vsrc[i] << "\t" << kp::kind_name(g_app.slots[i]->kind) << "\t" << g_shape[i] << "\t" << (auto_system(i) ? "auto" : "fixed") << "\n";
     }
   write_file_safe(config_path(), f.str());
 }
@@ -1185,6 +1196,7 @@ void load_pilots() {
     g_ext[n] = !g_vsrc[n].empty();
     s->kind = col.size() >= 17 && col[16] == "hdzero" ? kp::Kind::Hdz : kp::Kind::Analog;
     g_shape[n] = col.size() >= 18 ? std::clamp(std::atoi(col[17].c_str()), 0, 2) : 0;
+    g_fixed_system[n] = col.size() >= 19 && col[18] == "fixed";
     s->cfg_seen = s->cfg_saved = g_timing.config_version(n);
     g_app.slots[n] = std::move(s);
   }
@@ -1514,7 +1526,7 @@ void net_tick() {
       }
     } else if (!want.empty() && s) {
       // the node retunes when the pilot, channel, gain or video system changes
-      f.set_pilot(s->name, s->mhz, s->ch(), g_timing.config(i).gain_db, s->kind == kp::Kind::Hdz);
+      f.set_pilot(s->name, s->mhz, s->ch(), g_timing.config(i).gain_db, s->kind == kp::Kind::Hdz, auto_system(i));
     }
   }
 }
@@ -1558,6 +1570,7 @@ int node_feed(const std::string &key, const std::string &body) {
   const int n = add_pilot(nm, jnum(body, "mhz"), jstr(body, "channel"), 0);
   if (n) {
     g_node_key[n] = key, g_node_idle[n] = 0;
+    g_fixed_system[n] = jhas(body, "auto_system") && !jbool(body, "auto_system");
     set_slot_kind(n, jstr(body, "system") == "hdzero" ? kp::Kind::Hdz : kp::Kind::Analog);
     node_gain(n, body);
     KP_LOGI("feed node: slot %d to %s (%s)", n, key.c_str(), nm.c_str());
@@ -1989,7 +2002,9 @@ int add_pilot(const std::string &name, double mhz, const std::string &channel, i
   s->name = clean_name(nm);
   if (s->name.empty()) s->name = "Pilot " + std::to_string(n);
   s->pilot_id = pilot_id;
+  s->asked_mhz = 0;
   double f = mhz > 0 ? mhz : 5658;
+  if (auto_system(n) && hdz_channel_mhz(f) != f) s->kind = kp::Kind::Analog;  // (left at HDZero by the pilot before)
   if (s->kind == kp::Kind::Hdz && hdz_channel_mhz(f) != f) {  // an HDZero slot: Raceband only
     KP_LOGW("pilot %d: %.0f MHz is not a Raceband channel; HDZero slot moved to %.0f MHz", n, f, hdz_channel_mhz(f));
     f = hdz_channel_mhz(f);
@@ -2023,13 +2038,32 @@ bool update_pilot(int n, const std::string &body) {
     const std::string nm = clean_name(jstr(body, "name"));
     if (!nm.empty()) s->name = nm, s->pilot_id = jhas(body, "pilot_id") ? s->pilot_id : 0;  // typed: a guest
   }
-  if (jhas(body, "system")) {  // "analog" / "hdzero"
-    const bool changed = set_slot_kind(n, jstr(body, "system") == "hdzero" ? kp::Kind::Hdz : kp::Kind::Analog);
-    if (changed) publish_info(n);
+  // "system": "analog" / "hdzero", or "auto"; "auto_system": false: that one and no other. Without it, a slot on Auto
+  // stays on Auto and takes the system as a first guess (HeatSync's, from the pilot's entry in RotorHazard): not
+  // where the slot has had a picture on that channel in the last 10 s (a quad behind a wall), which knows better.
+  const std::string system = jstr(body, "system");
+  if (jhas(body, "auto_system") || system == "auto") {
+    const bool fixed = system != "auto" && !jbool(body, "auto_system");
+    if (fixed != g_fixed_system[n]) KP_LOGI("pilot %d: video system %s", n, fixed ? "as chosen" : "found automatically");
+    g_fixed_system[n] = fixed;
+  }
+  if (system == "analog" || system == "hdzero") {
+    const bool here = !jhas(body, "mhz") || std::fabs(jnum(body, "mhz") - s->mhz) < 0.5;
+    const bool knows = auto_system(n) && here && !ext_video(n) && s->picture_ms && now_ms() - s->picture_ms < 10000 &&
+                       s->picture_mhz == s->mhz && s->picture_kind == s->kind;
+    if (!knows && set_slot_kind(n, system == "hdzero" ? kp::Kind::Hdz : kp::Kind::Analog)) publish_info(n);
   }
   if (jhas(body, "mhz")) {
     double mhz = jnum(body, "mhz");
-    if (s->kind == kp::Kind::Hdz) mhz = hdz_channel_mhz(mhz);  // HDZero: Raceband only
+    s->asked_mhz = 0;
+    if (s->kind == kp::Kind::Hdz && hdz_channel_mhz(mhz) != mhz) {  // HDZero: Raceband only
+      if (auto_system(n) && system != "hdzero") {
+        set_slot_kind(n, kp::Kind::Analog);  // so this can only be analog
+      } else {
+        s->asked_mhz = mhz, s->asked_channel = jstr(body, "channel");
+        mhz = hdz_channel_mhz(mhz);
+      }
+    }
     if (mhz > 5000 && mhz < 6100 && mhz != s->mhz) {
       s->mhz = mhz;
       tune_slot(n);
@@ -2074,6 +2108,7 @@ bool remove_pilot(int n) {
   park(n, true);  // the radio keeps running as a spare; the next pilot here starts from default gate settings
   g_pin[n].clear();
   g_shape[n] = 0;
+  g_fixed_system[n] = false;
   g_vsrc[n].clear();
   g_ext[n] = false;
   g_cap[n].stop();
@@ -2086,10 +2121,33 @@ bool remove_pilot(int n) {
 // ---------------------------------------------------------------- periodic work
 void timing_regroup();
 const std::string &pilot_name(int n);
+// System: Auto. A slot without a picture that hears the other video system on its channel goes over to it. Nothing
+// heard, it stays: a quad that is switched off or behind a wall comes back on the system it left with.
+void auto_system_tick() {
+  if (g_settings.timing_only) return;
+  for (int i = 1; i <= kMaxSlots; i++) {
+    Slot *s = g_app.slots[i].get();
+    if (!s || !active(i) || !auto_system(i) || ext_video(i) || analysing(i) || !s->rx.radio || s->rx.opening) continue;
+    if (now_ms() - s->tuned_ms > 2500 && slot_state(*s) == "locked") s->picture_ms = now_ms(), s->picture_mhz = s->mhz, s->picture_kind = s->kind;
+    const auto h = s->rx.radio->heard_other();
+    if (h == kp::Radio::Heard::Hdz && s->kind == kp::Kind::Analog) {
+      if (hdz_channel_mhz(s->mhz) != s->mhz) continue;  // Raceband only: a neighbour's, on a channel close by
+      set_slot_kind(i, kp::Kind::Hdz);
+    } else if (h == kp::Radio::Heard::Analog && s->kind == kp::Kind::Hdz) {
+      if (s->asked_mhz > 0) s->mhz = s->asked_mhz, s->channel = channel_name(s->mhz, s->asked_channel), s->asked_mhz = 0;
+      set_slot_kind(i, kp::Kind::Analog);
+    } else {
+      continue;
+    }
+    publish_info(i);
+    save_pilots();
+  }
+}
 void poll_status() {
   node_tick();
   analyser_tick();
   timing_regroup();
+  auto_system_tick();
   // streams for pilots with video (not spares, not timing-only mode)
   for (int i = 1; i <= kMaxSlots; i++) g_live.set_active(i, active(i) && (!g_settings.timing_only || ext_video(i)));
 #ifdef _WIN32
@@ -2256,6 +2314,7 @@ std::vector<double> timed_channels(int n) {
 void tune_slot(int n) {
   Slot *s = g_app.slots[n].get();
   if (!s || !s->rx.radio || s->rx.opening || !s->rx.radio->is_open()) return;
+  s->tuned_ms = now_ms();
   if (analysing(n)) return s->rx.radio->analyse(g_an.an);  // the Analyser page has it
   if ((g_settings.timing_only || ext_video(n)) && !parked(n)) {
     if (s->lead != 0 && s->lead != n) return;  // timed by another slot's radio
@@ -2283,7 +2342,7 @@ bool set_slot_kind(int n, kp::Kind k) {
   s->kind = k;
   if (k == kp::Kind::Hdz) {
     const double f = hdz_channel_mhz(s->mhz);
-    if (f != s->mhz) s->mhz = f, s->channel = channel_name(f, ""), changed = true;
+    if (f != s->mhz) s->asked_mhz = s->mhz, s->asked_channel = s->channel, s->mhz = f, s->channel = channel_name(f, ""), changed = true;
   }
   if (!changed) return false;
   KP_LOGI("pilot %d: %s video on %s", n, k == kp::Kind::Hdz ? "HDZero" : "analog", s->ch().c_str());
@@ -2649,7 +2708,7 @@ std::string state_json() {
     if (s) {
       const std::string &j = s->rx.status;
       o << ",\"name\":" << q(s->name) << ",\"pilot_id\":" << s->pilot_id << ",\"mhz\":" << num(s->mhz) << ",\"channel\":" << q(s->ch())
-        << ",\"system\":" << q(kp::kind_name(s->kind))
+        << ",\"system\":" << q(kp::kind_name(s->kind)) << ",\"auto_system\":" << (auto_system(i) ? "true" : "false")
         << ",\"state\":" << q(slot_state(*s)) << ",\"error\":" << q(s->rx.error)
         << ",\"adapter\":" << q(g_settings.timing_only && s->lead > 0 && s->lead != i && g_app.slots[s->lead] ? g_app.slots[s->lead]->rx.adapter : s->rx.adapter)
         << ",\"timing_only\":" << (g_settings.timing_only ? "true" : "false") << ",\"timed_by\":" << (g_settings.timing_only ? s->lead : 0)

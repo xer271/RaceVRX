@@ -22,6 +22,7 @@
 #include "combine.h"
 #include "fpvd.h"
 #include "hdz.h"
+#include "which.h"
 #include "snow.h"
 #include "spectrum.h"
 #include "video.h"
@@ -70,6 +71,10 @@ public:
   void scan();               // then watch the previous pilot again, or the strongest found
   void watch(double hz, Kind kind = Kind::Analog);
   Kind watch_kind() const;
+  // While the watch has no picture: the other video system, once it has been heard on the channel (which.h).
+  // Nothing: not heard, or the watch in hand has a picture.
+  enum class Heard { Nothing, Analog, Hdz };
+  Heard heard_other() const;
   void idle();
   // AnalogRX timing only: no video; the signal level of each of these channels (up to kMaxTimed, all within
   // ~64 MHz of each other) for lap timing. One channel: 20 MS/s, the whole band's power (like watch). Several:
@@ -163,6 +168,17 @@ private:
   void on_bank(const uint8_t *b, size_t n, uint64_t seq, uint32_t gen, double fs, double centre, double shift);
   void tune(double hz, int rate_sel, bool watching = false, bool hdz = false);
   void handle_watch(Bank &b);
+  // Which video system is there (DSP thread, _iq and _iqb of this bank): a stretch of samples to which.h every
+  // kProbeMs while there is no picture; twice in a row the other system, and not this one, is an answer.
+  void probe_system(const Bank &b, bool picture);
+  static constexpr int64_t kProbeMs = 150;
+  arx::Which _which;
+  std::vector<cf> _pa, _pb;  // the stretch so far, each antenna
+  uint64_t _pseq = 0;
+  int64_t _probe_ms = 0;     // when the next one starts
+  int _phits = 0;
+  Heard _other = Heard::Nothing;  // under _m, as _other_epoch: the mode change it is an answer of
+  uint64_t _other_epoch = 0;
   void record_bank(const Bank &b);
   void handle_scan(Bank &b);
   void handle_timing(Bank &b);
