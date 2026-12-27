@@ -20,10 +20,13 @@
 // The versions on GitHub, oldest first. The two apps do not always go out together: an entry only one of them has is
 // shown as part of the other's next version.
 export const SHIPPED = {
-  rx: ['0.9.2.44', '0.9.2.55', '0.9.2.62', '0.9.2.80', '0.9.2.108', '0.9.3.01', '0.9.3.03', '0.9.3.43', '0.9.3.44', '0.9.3.45', '0.9.3.46', '0.9.3.47', '0.9.3.64', '0.9.3.65', '0.9.3.66', '0.9.3.74', '0.9.3.82', '0.1.0', '0.2.0'],
+  rx: ['0.9.2.44', '0.9.2.55', '0.9.2.62', '0.9.2.80', '0.9.2.108', '0.9.3.01', '0.9.3.03', '0.9.3.43', '0.9.3.44', '0.9.3.45', '0.9.3.46', '0.9.3.47', '0.9.3.64', '0.9.3.65', '0.9.3.66', '0.9.3.74', '0.9.3.82', '0.1.0', '0.2.0', '0.2.1'],
 };
 
 export const LOG = [
+  {v: '0.2.1', d: '2026-12-27', c: [
+    ['new', 'The installer can set up the USB adapters (WinUSB driver): tick Set up the USB adapters now. It starts unticked, and Start menu → RaceVRX - Set up adapters does the same later.', 'rx'],
+  ]},
   {v: '0.2.0', d: '2026-12-27', c: [
     ['new', 'System has a new choice, Auto: a feed finds out by itself whether the quad on its channel sends analog or HDZero, and changes over when the other one comes on. Every feed starts on it. Choose Analog or HDZero on the Feeds page to keep a feed on one.', 'rx'],
   ]},
