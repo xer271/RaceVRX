@@ -498,6 +498,9 @@ struct Slot {
   int64_t picture_ms = 0, tuned_ms = 0;  // (tuned_ms: the status is the old channel's for up to a second after)
   double picture_mhz = 0;
   kp::Kind picture_kind = kp::Kind::Analog;
+  // HDZero on trial: when it was heard and the slot went over (0: not on trial), and where it came to nothing
+  int64_t trial_ms = 0, no_hdz_until_ms = 0;
+  double no_hdz_mhz = 0;
   int64_t pilot_id = 0;  // from the pilot list (a loaded heat); 0 = a name typed into the slot
   // which slot this radio's pictures go to (changes when a warm spare's radio moves to another slot)
   std::shared_ptr<std::atomic<int>> sink = std::make_shared<std::atomic<int>>(0);
@@ -2027,6 +2030,8 @@ int add_pilot(const std::string &name, double mhz, const std::string &channel, i
   return n;
 }
 
+// System: Auto (auto_system_tick)
+constexpr int64_t kPictureHoldMs = 10000, kTrialMs = 4000, kNoHdzMs = 8000;
 bool update_pilot(int n, const std::string &body) {
   Slot *s = n >= 1 && n <= kMaxSlots ? g_app.slots[n].get() : nullptr;
   if (!s || parked(n)) return false;
@@ -2055,9 +2060,12 @@ bool update_pilot(int n, const std::string &body) {
   }
   if (system == "analog" || system == "hdzero") {
     const bool here = !jhas(body, "mhz") || std::fabs(jnum(body, "mhz") - s->mhz) < 0.5;
-    const bool knows = auto_system(n) && here && !ext_video(n) && s->picture_ms && now_ms() - s->picture_ms < 10000 &&
+    const bool knows = auto_system(n) && here && !ext_video(n) && s->picture_ms && now_ms() - s->picture_ms < kPictureHoldMs &&
                        s->picture_mhz == s->mhz && s->picture_kind == s->kind;
-    if (!knows && set_slot_kind(n, system == "hdzero" ? kp::Kind::Hdz : kp::Kind::Analog)) publish_info(n);
+    if (!knows) {
+      s->trial_ms = 0;  // told so, not heard
+      if (set_slot_kind(n, system == "hdzero" ? kp::Kind::Hdz : kp::Kind::Analog)) publish_info(n);
+    }
   }
   if (jhas(body, "mhz")) {
     double mhz = jnum(body, "mhz");
@@ -2115,6 +2123,7 @@ bool remove_pilot(int n) {
   g_pin[n].clear();
   g_shape[n] = 0;
   g_fixed_system[n] = false;
+  if (Slot *s = g_app.slots[n].get()) s->trial_ms = s->no_hdz_until_ms = 0;
   g_vsrc[n].clear();
   g_ext[n] = false;
   g_cap[n].stop();
@@ -2129,16 +2138,38 @@ void timing_regroup();
 const std::string &pilot_name(int n);
 // System: Auto. A slot without a picture that hears the other video system on its channel goes over to it. Nothing
 // heard, it stays: a quad that is switched off or behind a wall comes back on the system it left with.
+// A strong HDZero quad close by is heard on other channels too (R1 on R3), without a picture to be had.
+// So a slot does not go over within 10 s of its last picture, and one that went over to HDZero has 4 s to find its
+// frames. Else it is analog again, and does not try HDZero there for the next 8 s.
 void auto_system_tick() {
   if (g_settings.timing_only) return;
   for (int i = 1; i <= kMaxSlots; i++) {
     Slot *s = g_app.slots[i].get();
     if (!s || !active(i) || !auto_system(i) || ext_video(i) || analysing(i) || !s->rx.radio || s->rx.opening) continue;
     if (now_ms() - s->tuned_ms > 2500 && slot_state(*s) == "locked") s->picture_ms = now_ms(), s->picture_mhz = s->mhz, s->picture_kind = s->kind;
+    if (s->trial_ms && s->kind != kp::Kind::Hdz) s->trial_ms = 0;
+    if (s->trial_ms) {
+      const int64_t since = now_ms() - std::max(s->trial_ms, s->tuned_ms);
+      if (since > 500 && (jbool(s->rx.status, "locked") || jbool(s->rx.status, "sync"))) {
+        s->trial_ms = 0;
+        save_pilots();
+      } else if (since > kTrialMs) {
+        KP_LOGI("pilot %d: no HDZero frames on %s, so not its own", i, s->ch().c_str());
+        s->trial_ms = 0, s->no_hdz_until_ms = now_ms() + kNoHdzMs, s->no_hdz_mhz = s->mhz;
+        set_slot_kind(i, kp::Kind::Analog);
+        publish_info(i);
+        continue;
+      }
+    }
+    if (s->picture_ms && now_ms() - s->picture_ms < kPictureHoldMs && s->picture_mhz == s->mhz && s->picture_kind == s->kind) continue;
     const auto h = s->rx.radio->heard_other();
     if (h == kp::Radio::Heard::Hdz && s->kind == kp::Kind::Analog) {
       if (hdz_channel_mhz(s->mhz) != s->mhz) continue;  // Raceband only: a neighbour's, on a channel close by
+      if (now_ms() < s->no_hdz_until_ms && s->no_hdz_mhz == s->mhz) continue;
       set_slot_kind(i, kp::Kind::Hdz);
+      s->trial_ms = now_ms();
+      publish_info(i);
+      continue;  // (saved once it has proved itself)
     } else if (h == kp::Radio::Heard::Analog && s->kind == kp::Kind::Hdz) {
       if (s->asked_mhz > 0) s->mhz = s->asked_mhz, s->channel = channel_name(s->mhz, s->asked_channel), s->asked_mhz = 0;
       set_slot_kind(i, kp::Kind::Analog);

@@ -77,7 +77,8 @@ What works where:
 Leave a feed's **System** on **Auto** (Feeds page) and it finds out by itself whether the quad on its channel sends
 analog or HDZero, usually within a second or two of the quad coming on. It only changes over when it has no picture and hears the
 other system, so a quad that crashes or flies behind a wall comes back as it was. A system set from outside (the
-RotorHazard plugin) is taken as a first guess. Choose **Analog** or **HDZero** to keep a feed on that one.
+RotorHazard plugin) is taken as a first guess. It waits 10 s after the last picture before it changes over, and goes back
+to analog if HDZero gives no picture within 4 s (a strong quad on another channel). Choose **Analog** or **HDZero** to keep a feed on that one.
 
 - Modes: **720p60**, **540p90**, **540p60** (narrow band) and **1080p30**. Play RX finds the mode by itself.
 - Raceband channels (R1–R8) only.
