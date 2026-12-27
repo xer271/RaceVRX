@@ -1,6 +1,7 @@
 """What a heat should look like in Play RX, and the calls that make it so. Knows nothing about RotorHazard."""
 
 import json
+import re
 import urllib.request
 
 NAME_BYTES = 40  # Play RX cuts a name here (clean_name in src/app/main.cpp)
@@ -12,7 +13,9 @@ class PlayRx:
 
     def __init__(self, address, timeout=2):
         address = address.strip().rstrip("/")
-        self.url = address if "://" in address else "http://" + address
+        address = address if "://" in address else "http://" + address
+        # Windows tries IPv6 first for "localhost". Play RX only listens on IPv4, so every call would lose 2 seconds
+        self.url = re.sub(r"^(https?://)localhost(?=[:/]|$)", r"\g<1>127.0.0.1", address, flags=re.IGNORECASE)
         self._timeout = timeout
         # Straight to the PC: a proxy set for the internet cannot reach it
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))

@@ -18,7 +18,7 @@ ADDRESS = "racevrx_address"
 ENABLED = "racevrx_enabled"
 SYSTEM = "racevrx_system"
 STATUS = "racevrx_status"
-DEFAULT_ADDRESS = "http://localhost:8090"
+DEFAULT_ADDRESS = "http://127.0.0.1:8090"
 
 POLL_S = 5  # how often to look whether Play RX has started, or has a new feed
 SETTLE_S = 0.2  # loading a heat fires several events, one per seat among them: wait for the last
@@ -99,6 +99,8 @@ class HeatSync:
                 play_rx.update(n, changes)
                 logger.info("%s: feed %d: %s", TITLE, n, changes)
         notes = problems(seats, slots)
+        if not seats:
+            notes.append("RotorHazard has no seats: connect a timer, or start it with --mock-nodes 4 to try things out.")
         followed = [str(n) for n in seats if n in slots]
         self._set_status("\n\n".join([f"Connected to {play_rx.url}. Following: feed {', '.join(followed) or 'none'}."] + notes))
 

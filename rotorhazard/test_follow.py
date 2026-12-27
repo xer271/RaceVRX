@@ -56,6 +56,10 @@ class Problems(unittest.TestCase):
 
 
 class Request(unittest.TestCase):
+    def test_localhost_is_ipv4(self):
+        self.assertEqual(follow.PlayRx("http://localhost:8090").url, "http://127.0.0.1:8090")
+        self.assertEqual(follow.PlayRx("localhost.lan:8090").url, "http://localhost.lan:8090")
+
     def test_body_is_what_play_rx_can_read(self):
         sent = []
 
