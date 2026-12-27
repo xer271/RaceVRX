@@ -30,6 +30,6 @@ can then control it.
 
 ## Development
 
-`python3 -m unittest` in this folder tests `follow.py`, which holds the rules and does not need RotorHazard.
+`python3 test_follow.py` in this folder tests `follow.py`, which holds the rules and does not need RotorHazard.
 `git archive -o racevrx.zip HEAD:rotorhazard racevrx` from the top of the repository makes the zip.
 The name people see is `TITLE` in `racevrx/__init__.py` and `name` in `racevrx/manifest.json`.
