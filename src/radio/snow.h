@@ -28,6 +28,8 @@ public:
   }
   bool shown() const { return _shown; }
   void reset() { _shown = true, _streak = 0, _since = 0; }  // static switched off: every picture counts
+  // Nothing here decodes pictures (HDZero, System: Auto): static, until the owner stops feeding it
+  void force() { _shown = false; }
   // After each block of n samples has been decoded
   void update(const kp::DecoderStats &s, size_t n, double fs) {
     const bool sure = !s.acquiring && s.lines >= 250 && s.lock_recent >= kSure;

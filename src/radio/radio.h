@@ -109,6 +109,9 @@ public:
   void set_hdz_osd(bool on) { _hosd_on = on; }
   // Analog, no signal: pictures of static (snow.h) to the statics sink; lines: and line by line to the line sink too
   void set_static(bool on, bool lines) { _static = on, _static_lines = lines; }
+  // The same while it watches for HDZero without a picture (System: Auto; HDZero has no static of its own): the frames
+  // come with std = nullptr. The radio stays on HDZero, so its picture is there as soon as without.
+  void set_hdz_static(bool on) { _hstatic = on; }
   // AnalogRX low latency (this radio feeds the low latency window): whole pictures built on a thread of their own,
   // the bank and decode queues kept short (a backlog is dropped, not drawn late) and the USB, DSP and decode threads
   // in the "Pro Audio" class (Windows). Takes effect at once.
@@ -192,6 +195,10 @@ private:
   LineSink _lines;
   StaticSink _statics;
   std::atomic<bool> _static{false}, _static_lines{false};
+  std::atomic<bool> _hstatic{false};
+  arx::Snow _hsnow;       // decode thread (idle otherwise): static while watching for HDZero
+  std::vector<cf> _hsz;   // DSP thread: this bank at 20 MS/s, after the last sample of the one before
+  void hdz_static(const Bank &b);
   arx::Snow _snow;  // decode thread (picture(): also the decoder's own picture thread)
   std::atomic<bool> _lowlat{false};
   double _dec_t = 0;  // decode thread: arrival of the block being decoded (stamped on its lines)
@@ -229,6 +236,8 @@ private:
 
   // decode thread: watch mode runs demod on the DSP thread and the video decoder here (two cores)
   struct DBlock {
+    bool wait_hdz = false;   // no decoder: d is for the static of a watch for HDZero (hdz_static), 20 MS/s ...
+    uint64_t hframes = 0;    // ... unless a picture has come since
     std::shared_ptr<FrontEnd> fe;
     std::shared_ptr<arx::FpvdEngine> fd;  // ... or fpvDROID's decoder, and its block (d, bad: empty)
     arx::FpvdEngine::BlockPtr fb;

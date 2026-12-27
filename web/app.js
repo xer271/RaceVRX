@@ -1011,7 +1011,7 @@ views.settings = (el, arg) => {
       <div class="setting"><div><div class="setting-t">Static instead of No Signal</div>
         <div class="setting-d">With no signal, an analog feed shows the receiver's own static, like goggles do, so a weak picture can be seen
         coming and going. Everywhere the feed is shown: Live, OBS, the low latency window. Off: a black picture with NO SIGNAL.
-        HDZero is digital and has no static: it keeps NO SIGNAL. Applies straight away.</div></div>
+        A feed on System Auto shows it too while it waits for HDZero. One set to HDZero keeps NO SIGNAL. Applies straight away.</div></div>
         <input type="checkbox" class="switch" data-s="show_static"></div>
       <div class="setting"><div><div class="setting-t">Clean OSD edges</div>
         <div class="setting-d">An adaptive comb filter (NTSC, with the comb filter on): sharp black / white edges, like OSD text,

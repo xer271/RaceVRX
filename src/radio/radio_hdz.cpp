@@ -242,8 +242,53 @@ void Radio::handle_watch_hdz(Bank &b) {
   measure(b);
   record_bank(b);
   probe_system(b, framing);
+  if (!framing && _hstatic.load(std::memory_order_relaxed) && _statics) hdz_static(b);
   hdz_gain(b);
   hdz_send(_hiq.size() / 2, two, false, b.t_s);
+}
+
+// Static from this bank (antenna A, 40 MS/s): demodulated here as analog would be, at 20 MS/s, and drawn by the decode
+// thread, which has nothing else to do now. The angle from sample to sample is a cheap stand-in for the real one
+// (snow.h sets black and white by what comes in).
+void Radio::hdz_static(const Bank &b) {
+  const size_t n = _iq.size() / 2;
+  if (!n) return;
+  cf dc = 0;  // the chip's own: without a signal it is the strongest thing there, and a carrier has no snow
+  size_t dcs = 0;
+  for (size_t i = 0; i < _iq.size(); i += 8) dc += _iq[i], dcs++;
+  dc *= 2.f / static_cast<float>(dcs);
+  const cf last = _hsz.empty() ? cf(0) : _hsz.back();
+  _hsz.resize(n + 1);
+  _hsz[0] = last;
+  {  // (plain floats, no branches: the compiler takes several at a time)
+    const float *in = reinterpret_cast<const float *>(_iq.data());
+    float *out = reinterpret_cast<float *>(_hsz.data() + 1);
+    const float di = dc.real(), dq = dc.imag();
+    for (size_t i = 0; i < n; i++) {
+      out[2 * i] = in[4 * i] + in[4 * i + 2] - di;
+      out[2 * i + 1] = in[4 * i + 1] + in[4 * i + 3] - dq;
+    }
+  }
+  DBlock blk;
+  {
+    std::lock_guard<std::mutex> l(_dqm);
+    if (!_dpool.empty()) {
+      blk.d = std::move(_dpool.back());
+      _dpool.pop_back();
+    }
+  }
+  blk.d.resize(n);
+  const float *z = reinterpret_cast<const float *>(_hsz.data());
+  float *d = blk.d.data();
+  for (size_t i = 0; i < n; i++) {
+    const float wi = z[2 * i], wq = z[2 * i + 1], zi = z[2 * i + 2], zq = z[2 * i + 3];
+    const float re = zi * wi + zq * wq, im = zq * wi - zi * wq;
+    const float t = im / (std::fabs(re) + std::fabs(im) + 1e-9f);  // -1 .. 1: a quarter turn
+    const float back = 0.5f - std::copysign(0.5f, re);             // 1: more than that
+    d[i] = 5.f * (t + back * (std::copysign(2.f, im) - 2 * t));    // MHz, about
+  }
+  blk.wait_hdz = true, blk.hframes = _hframes, blk.t_s = b.t_s;
+  queue_block(std::move(blk));
 }
 
 // _hiq (and with both antennas _hiqb), `pairs` samples each, resampled and on to the front-end thread.

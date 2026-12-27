@@ -1165,6 +1165,16 @@ void Radio::decode_loop() {
     }
     lowlat_thread();
     const auto ta = std::chrono::steady_clock::now();
+    if (blk.wait_hdz) {
+      if (blk.hframes == _hframes) {
+        _hsnow.force();
+        _hsnow.feed(blk.d.data(), blk.d.size(), 20e6, blk.t_s, [this](const Frame &f) { _statics(Frame{f.data, f.width, f.height, nullptr}, false); },
+                    _static_lines.load(std::memory_order_relaxed) ? &_lines : nullptr);
+      }
+      std::lock_guard<std::mutex> l(_dqm);
+      if (_dpool.size() < 256) _dpool.push_back(std::move(blk.d));
+      continue;
+    }
     if (blk.fe != cur || blk.fd != fd) {
       cur = blk.fe, fd = blk.fd;
       _frames_at_last = 0;

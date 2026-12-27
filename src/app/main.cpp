@@ -1233,7 +1233,9 @@ void publish_info(int n) {
 
 // Where pictures of static go (set with every tick from the settings; read on the decoder threads)
 std::atomic<bool> g_static_show{false}, g_static_rec{false};
-enum class Pic { Real, Static, Stray };  // Stray: a picture or two out of noise or a very weak signal, amid the static
+// Stray: a picture or two out of noise or a very weak signal, amid the static. Waiting: static on a feed that waits for
+// HDZero (System: Auto): shown, but not recorded (it is not the size of the recording's pictures)
+enum class Pic { Real, Static, Stray, Waiting };
 
 // One picture of slot n (BGRX) to everyone who shows, records or sends it.
 // A 16:9 camera (g_wide): black bars above and below un-squeeze the picture inside the same 4:3 frame, so every view,
@@ -1289,7 +1291,7 @@ void slot_frame(int n, const uint8_t *bgrx, int w, int h, bool show = true, Pic 
     pic = lb.data();
   }
   if (show) g_feeds.push(n, pic, w, ph);
-  if (kind != Pic::Static || g_static_rec)
+  if (kind != Pic::Waiting && (kind != Pic::Static || g_static_rec))
     g_dvr.frame(n, pic, w, ph, kind == Pic::Static ? arx::Dvr::Kind::Static : kind == Pic::Stray ? arx::Dvr::Kind::Stray : arx::Dvr::Kind::Picture);  // copies the picture; the recorder's own thread encodes it
   if (!show) return;
   g_live.frame(n, bgrx, w, h, wide);  // the same for the Trackside stream (only when it is on)
@@ -1351,14 +1353,14 @@ void take_frame(const std::shared_ptr<std::atomic<int>> &to, const kp::Frame &f,
   }
   const bool show = g_static_show && g_feeds.node_clients(n) == 0;  // (a race PC takes any picture from a feed node as a good one)
   if (kind == Pic::Real) slot_frame(n, bgrx.data(), f.width, f.height);
-  else if (kind == Pic::Static) slot_frame(n, bgrx.data(), f.width, f.height, show, kind);
+  else if (kind == Pic::Static || kind == Pic::Waiting) slot_frame(n, bgrx.data(), f.width, f.height, show, kind);
   else slot_frame(n, bgrx.data(), f.width, f.height, !show, kind);  // where no static goes, better than nothing
 }
 kp::FrameSink frame_sink(std::shared_ptr<std::atomic<int>> to) {
   return [to](const kp::Frame &f) { take_frame(to, f, Pic::Real); };
 }
 kp::Radio::StaticSink static_sink(std::shared_ptr<std::atomic<int>> to) {
-  return [to](const kp::Frame &f, bool picture) { take_frame(to, f, picture ? Pic::Stray : Pic::Static); };
+  return [to](const kp::Frame &f, bool picture) { take_frame(to, f, picture ? Pic::Stray : f.std ? Pic::Static : Pic::Waiting); };
 }
 
 // The decoder threads' line sink for slot n: each line straight to the low latency window when it shows slot n.
@@ -2221,6 +2223,7 @@ void poll_status() {
       s->rx.radio->set_hdz_clean(g_settings.hdz_clean);
       s->rx.radio->set_hdz_osd(g_settings.hdz_osd);
       s->rx.radio->set_static(g_static_show || g_static_rec, g_static_show);
+      s->rx.radio->set_hdz_static(g_static_show && auto_system(i));
       // the adapter went away (unplugged): give it up and look again
       const std::string st = jstr(s->rx.status, "rx_state");
       if (st == "lost" || st == "error") {

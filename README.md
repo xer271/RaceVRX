@@ -123,7 +123,7 @@ The usual choices are already set. None of these adds a frame of delay.
 | **Sharper feeds** | Settings → Picture | Less compression to the app and to OBS on the same PC | On |
 | **HDZero clean-up** | Settings → Picture | Repairs stray wrong squares | On |
 | **Sparkle repair** | Settings → Picture | Patches over the white and black specks of weak analog signal | Off |
-| **Static instead of No Signal** | Settings → Picture | Shows the receiver's own static, like goggles do | Off |
+| **Static instead of No Signal** | Settings → Picture | Shows the receiver's own static, like goggles do, on analog feeds and feeds on **Auto** | Off |
 
 ### Receiver settings
 
