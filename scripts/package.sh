@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # The Windows installer: dist/RaceVRX-Setup-<version>.exe. Run in an MSYS2 UCRT64 shell from the repository, after
-# building (cmake -S . -B build -G Ninja && cmake --build build). With build/wdi/wdi-simple.exe present
-# (scripts/build-libwdi.sh), the installer also sets up the WinUSB driver for the adapters.
+# building (cmake -S . -B build -G Ninja && cmake --build build). Needs build/wdi/wdi-simple.exe
+# (scripts/build-libwdi.sh) for the choice to set up the adapters' WinUSB driver; --without-driver leaves that out.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
 VERSION=$(tr -d ' \r\n' < "$ROOT/VERSION")
 WDI="$ROOT/build/wdi/wdi-simple.exe"
+if [ "${1:-}" = "--without-driver" ]; then
+  WDI=
+elif [ ! -f "$WDI" ]; then
+  echo "missing $WDI: run scripts/build-libwdi.sh, or package.sh --without-driver" >&2
+  exit 1
+fi
 command -v makensis >/dev/null || { echo "makensis not found: pacman -S mingw-w64-ucrt-x86_64-nsis" >&2; exit 1; }
 cmake --build "$BUILD" --target PlayRX PlayLeagueCam
 
@@ -26,7 +32,7 @@ for lic in /ucrt64 /c/msys64/ucrt64; do  # MSYS2 shell: /ucrt64; another bash wi
 done
 [ -f "$stage/licenses/winpthreads.txt" ] || { echo "winpthreads licence not found" >&2; exit 1; }
 extra=()
-if [ -f "$WDI" ]; then
+if [ -n "$WDI" ]; then
   mkdir -p "$stage/driver"
   cp "$WDI" "$ROOT/installer/setup-adapters.cmd" "$ROOT/installer/find-adapters.ps1" "$stage/driver/"
   cp "$ROOT/build/libwdi-src/COPYING-LGPL" "$stage/licenses/LGPL-3.0-libwdi.txt"

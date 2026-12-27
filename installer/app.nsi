@@ -39,7 +39,7 @@ VIAddVersionKey "LegalCopyright" "GPL-2.0"
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !ifdef DRIVER
-  !define DRIVER_TEXT "They need the WinUSB driver, which setup can install for the adapters plugged in now (it lists them and asks first); you can run it again later from the Start menu (${PRODUCT} - Set up adapters)."
+  !define DRIVER_TEXT "They need the WinUSB driver, which setup can install for the adapters plugged in now: tick $\"Set up the USB adapters now$\" on a later page (it lists them and asks first). Or do it afterwards from the Start menu (${PRODUCT} - Set up adapters)."
 !else
   !define DRIVER_TEXT "Each needs the WinUSB driver, set once per adapter (see the README)."
 !endif
@@ -140,7 +140,8 @@ Section "${PRODUCT}" SecApp
 SectionEnd
 
 !ifdef DRIVER
-Section "Set up the USB adapters now (WinUSB driver)" SecDriver
+; (/o: unticked, on a first install too; or Start menu > ${PRODUCT} - Set up adapters at any time)
+Section /o "Set up the USB adapters now (WinUSB driver)" SecDriver
   ; libwdi's wdi-simple: WinUSB for every RTL8812BU adapter plugged in now (needs admin: setup has it).
   ; First what is there: it is shown and asked about, and a laptop's own Wi-Fi is never changed without a clear yes.
   DetailPrint "Looking for adapters..."
@@ -170,7 +171,6 @@ Section "Set up the USB adapters now (WinUSB driver)" SecDriver
 SectionEnd
 !endif
 
-; (after the sections: .onInit refers to them by name)
 Function .onInit
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "${PRODUCT} needs 64-bit Windows 10 or 11." /SD IDOK
@@ -178,19 +178,6 @@ Function .onInit
   ${EndIf}
   SetRegView 64
   SetShellVarContext all
-  !ifdef DRIVER
-    ; an update (already installed): the adapters already have their driver, so the driver step starts unticked
-    ; (tick it to set up a new adapter; or Start menu > ${PRODUCT} - Set up adapters at any time)
-    ReadRegStr $0 HKLM "Software\${PRODUCT}" "InstallDir"
-    !ifdef REPLACES
-      ${If} $0 == ""
-        ReadRegStr $0 HKLM "Software\${REPLACES}" "InstallDir"
-      ${EndIf}
-    !endif
-    ${If} $0 != ""
-      SectionSetFlags ${SecDriver} 0
-    ${EndIf}
-  !endif
 FunctionEnd
 
 Section "Uninstall"

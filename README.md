@@ -243,7 +243,7 @@ Windows 10 or 11, 64-bit, with the Microsoft Edge WebView2 Runtime (part of Wind
 1. Download `RaceVRX-Setup-<version>.exe` from [Releases](../../releases/latest).
 2. Run it. The installer isn't code-signed, so Windows SmartScreen may say *Windows protected your PC*: click
    **More info → Run anyway**.
-3. Plug the adapters in **before** installing and leave **Set up the USB adapters now** ticked. Play RX drives
+3. First time with these adapters: plug them in **before** installing and tick **Set up the USB adapters now** (it starts unticked). RaceVRX drives
    the adapters itself through libusb, so they need Windows' generic **WinUSB** driver instead of their Wi-Fi
    driver. The installer lists every RTL8812BU plugged in and asks before it changes them; it warns when one looks
    like the PC's own Wi-Fi (then choose No). A new adapter later: Start menu → **RaceVRX - Set up adapters**. An
