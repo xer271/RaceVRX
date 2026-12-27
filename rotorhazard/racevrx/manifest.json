@@ -1,0 +1,9 @@
+{
+    "name": "RaceVRX HeatSync",
+    "author": "xer271",
+    "author_uri": "https://github.com/xer271",
+    "description": "Keeps the pilot names, channels and video systems in Play RX / RaceVRX the same as the heat loaded in RotorHazard",
+    "license": "GPL-2.0",
+    "version": "0.1.0",
+    "required_rhapi_version": "1.7"
+}
