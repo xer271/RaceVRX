@@ -1,0 +1,10 @@
+{
+    "domain": "racevrx",
+    "name": "RaceVRX Sync",
+    "author": "xer271",
+    "author_uri": "https://github.com/xer271",
+    "description": "Keeps the pilot names, channels and video systems in RaceVRX the same as the heat loaded in RotorHazard",
+    "license": "GPL-2.0",
+    "version": "0.1.2",
+    "required_rhapi_version": "1.7"
+}
