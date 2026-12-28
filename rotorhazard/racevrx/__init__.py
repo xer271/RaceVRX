@@ -1,4 +1,4 @@
-"""RotorHazard plugin: Play RX / RaceVRX follows the current heat. Seat 1 is feed 1, and so on."""
+"""RotorHazard plugin: RaceVRX follows the current heat. Seat 1 is feed 1, and so on."""
 
 import json
 import logging
@@ -8,11 +8,11 @@ import gevent.event
 from eventmanager import Evt
 from RHUI import UIField, UIFieldSelectOption, UIFieldType
 
-from .follow import PlayRx, changes_for, problems
+from .follow import RaceVrx, changes_for, problems
 
 logger = logging.getLogger(__name__)
 
-TITLE = "RaceVRX HeatSync"
+TITLE = "RaceVRX Sync"
 PANEL = "racevrx"
 ADDRESS = "racevrx_address"
 ENABLED = "racevrx_enabled"
@@ -20,7 +20,7 @@ SYSTEM = "racevrx_system"
 STATUS = "racevrx_status"
 DEFAULT_ADDRESS = "http://127.0.0.1:8090"
 
-POLL_S = 5  # how often to look whether Play RX has started, or has a new feed
+POLL_S = 5  # how often to look whether RaceVRX has started, or has a new feed
 SETTLE_S = 0.2  # loading a heat fires several events, one per seat among them: wait for the last
 
 # Each of these can change who flies where, or on what. Staging is a last check before the race.
@@ -38,7 +38,7 @@ EVENTS = (
 )
 
 
-class HeatSync:
+class RaceVrxSync:
     def __init__(self, rhapi):
         self._api = rhapi
         self._wake = gevent.event.Event()
@@ -74,35 +74,35 @@ class HeatSync:
 
     def _tick(self):
         if str(self._api.db.option(ENABLED, "1")).lower() not in ("1", "true"):
-            self._set_status("Off. Play RX keeps its own names and channels.")
+            self._set_status("Off. RaceVRX keeps its own names and channels.")
             return
-        play_rx = PlayRx(self._api.db.option(ADDRESS, "") or DEFAULT_ADDRESS)
+        racevrx = RaceVrx(self._api.db.option(ADDRESS, "") or DEFAULT_ADDRESS)
         try:
-            slots = play_rx.slots()
+            slots = racevrx.slots()
             if set(slots) != self._synced:
-                self._sync(play_rx, slots)
+                self._sync(racevrx, slots)
         except (OSError, ValueError) as e:
             self._synced = None
-            self._unreachable(play_rx, e)
+            self._unreachable(racevrx, e)
             return
         if self._reachable is False:
-            self._api.ui.message_notify(f"{TITLE}: Play RX is back")
+            self._api.ui.message_notify(f"{TITLE}: RaceVRX is back")
         self._reachable = True
 
-    def _sync(self, play_rx, slots):
+    def _sync(self, racevrx, slots):
         # Marked done before the work: an event that arrives meanwhile sets it back to None, and that must win
         self._synced = set(slots)
         seats = self._seats()
         for n, seat in seats.items():
             changes = changes_for(seat, slots[n]) if n in slots else {}
             if changes:
-                play_rx.update(n, changes)
+                racevrx.update(n, changes)
                 logger.info("%s: feed %d: %s", TITLE, n, changes)
         notes = problems(seats, slots)
         if not seats:
             notes.append("RotorHazard has no seats: connect a timer, or start it with --mock-nodes 4 to try things out.")
         followed = [str(n) for n in seats if n in slots]
-        self._set_status("\n\n".join([f"Connected to {play_rx.url}. Following: feed {', '.join(followed) or 'none'}."] + notes))
+        self._set_status("\n\n".join([f"Connected to {racevrx.url}. Following: feed {', '.join(followed) or 'none'}."] + notes))
 
     def _seats(self):
         """The current heat, by seat number (from 1)."""
@@ -125,15 +125,15 @@ class HeatSync:
             }
         return seats
 
-    def _unreachable(self, play_rx, error):
+    def _unreachable(self, racevrx, error):
         self._set_status(
-            f"Play RX does not answer at {play_rx.url}. Is it running? "
+            f"RaceVRX does not answer at {racevrx.url}. Is it running? "
             "If it is on another PC, turn on \"Allow other devices on the network\" in its settings there and restart it."
         )
         if self._reachable is not False:
-            logger.warning("%s: no answer from %s: %s", TITLE, play_rx.url, error)
+            logger.warning("%s: no answer from %s: %s", TITLE, racevrx.url, error)
         if self._reachable:
-            self._api.ui.message_notify(f"{TITLE}: Play RX has stopped answering")
+            self._api.ui.message_notify(f"{TITLE}: RaceVRX has stopped answering")
         self._reachable = False
 
     def _set_status(self, text):
@@ -147,25 +147,25 @@ class HeatSync:
 
 
 def initialize(rhapi):
-    sync = HeatSync(rhapi)
+    sync = RaceVrxSync(rhapi)
 
     rhapi.ui.register_panel(PANEL, TITLE, "settings")
     rhapi.fields.register_option(
         UIField(ENABLED, "Follow heats", UIFieldType.CHECKBOX, value=True,
-                desc="Play RX takes its pilot names and channels from the current heat"),
+                desc="RaceVRX takes its pilot names and channels from the current heat"),
         PANEL,
     )
     rhapi.fields.register_option(
-        UIField(ADDRESS, "Play RX address", UIFieldType.TEXT, value=DEFAULT_ADDRESS,
+        UIField(ADDRESS, "RaceVRX address", UIFieldType.TEXT, value=DEFAULT_ADDRESS,
                 desc=f"{DEFAULT_ADDRESS} when it runs on this PC"),
         PANEL,
     )
     rhapi.ui.register_quickbutton(PANEL, "racevrx_sync", "Sync now", sync.sync_soon)
     rhapi.ui.register_markdown(PANEL, STATUS, "Starting")
     rhapi.fields.register_pilot_attribute(
-        UIField(SYSTEM, "Video system", UIFieldType.SELECT, value="", desc="For Play RX. If your heats mix systems, set it for every pilot",
+        UIField(SYSTEM, "Video system", UIFieldType.SELECT, value="", desc="For RaceVRX. If your heats mix systems, set it for every pilot",
                 options=[
-                    UIFieldSelectOption("", "Leave as set in Play RX"),
+                    UIFieldSelectOption("", "Leave as set in RaceVRX"),
                     UIFieldSelectOption("analog", "Analog"),
                     UIFieldSelectOption("hdzero", "HDZero"),
                 ])

@@ -40,6 +40,11 @@ class Changes(unittest.TestCase):
         self.assertTrue(follow.changes_for(a_seat, slot(system="hdzero")))
         self.check(a_seat, slot(system="hdzero", mhz=5806), {})
 
+    def test_auto_slot_left_on_hdzero_by_the_last_pilot(self):
+        a_slot = slot(system="hdzero", auto_system=True, mhz=5806)
+        self.check(seat(mhz=5800, channel="F4"), a_slot, {"mhz": 5800, "channel": "F4"})
+        self.assertEqual(follow.problems({1: seat(mhz=5800)}, {1: a_slot}), [])
+
     def test_long_name_settles(self):
         name = "Çok uzun bir pilot adı ki kesilsin diye yazıldı"
         self.assertLessEqual(len(follow.clean_name(name).encode()), follow.NAME_BYTES)
@@ -57,10 +62,10 @@ class Problems(unittest.TestCase):
 
 class Request(unittest.TestCase):
     def test_localhost_is_ipv4(self):
-        self.assertEqual(follow.PlayRx("http://localhost:8090").url, "http://127.0.0.1:8090")
-        self.assertEqual(follow.PlayRx("localhost.lan:8090").url, "http://localhost.lan:8090")
+        self.assertEqual(follow.RaceVrx("http://localhost:8090").url, "http://127.0.0.1:8090")
+        self.assertEqual(follow.RaceVrx("localhost.lan:8090").url, "http://localhost.lan:8090")
 
-    def test_body_is_what_play_rx_can_read(self):
+    def test_body_is_what_racevrx_can_read(self):
         sent = []
 
         class Opener:
@@ -68,9 +73,9 @@ class Request(unittest.TestCase):
                 sent.append(req)
                 return io.BytesIO(json.dumps({}).encode())
 
-        play_rx = follow.PlayRx("192.168.1.20:8090/")
-        play_rx._opener = Opener()
-        play_rx.update(2, {"name": 'José "Zé"', "mhz": 5658})
+        racevrx = follow.RaceVrx("192.168.1.20:8090/")
+        racevrx._opener = Opener()
+        racevrx.update(2, {"name": 'José "Zé"', "mhz": 5658})
         self.assertEqual(sent[0].full_url, "http://192.168.1.20:8090/api/pilots/2")
         self.assertEqual(sent[0].data.decode(), '{"name":"José \\"Zé\\"","mhz":5658}')
 
