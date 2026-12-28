@@ -1,4 +1,4 @@
-// Virtual cameras (Windows): how Play League / Play RX hand each pilot's picture to the camera DLL
+// Virtual cameras (Windows): how Play League / RaceVRX hand each pilot's picture to the camera DLL
 // (PlayLeagueCam.dll, which runs inside the program that opens the camera: FPV Trackside, OBS, ...).
 // One named shared memory block per pilot slot, "Local\PlayLeagueVCam<N>": a small header, then the newest
 // picture (B, G, R, x rows, top first, the decoder's own size, at most kMaxW x kMaxH). A sequence number makes it

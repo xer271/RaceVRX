@@ -51,8 +51,8 @@ the GPL, and is distributed as devourer distributes it.
 
 Your data
 ---------
-Settings, feeds and adapter names are kept in Play RX's folder: %APPDATA%\Play RX (Windows),
-~/Library/Application Support/Play RX (macOS) or ~/.local/share/play-rx (Linux).
+Settings, feeds and adapter names are kept in %APPDATA%\RaceVRX (Windows),
+~/Library/Application Support/RaceVRX (macOS) or ~/.local/share/racevrx (Linux).
 Uninstalling leaves them in place.
 
 Not affiliated with Realtek, TP-Link, Cudy, Apple, HDZero, OBS or FPV Trackside.

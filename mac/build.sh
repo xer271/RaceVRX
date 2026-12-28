@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds Play RX for macOS (Apple silicon) from this source folder and makes dist/PlayRX-<version>-mac.dmg.
+# Builds RaceVRX for macOS (Apple silicon) from this source folder and makes dist/RaceVRX-<version>-mac.dmg.
 # Full instructions, including Homebrew and troubleshooting: docs/INSTALL-MAC.md
 #
 #   bash mac/build.sh            the app
-#   bash mac/build.sh --sim      also "Play RX Sim" (simulated adapters and transmitters: try it without hardware)
-#   bash mac/build.sh --install  also copy "Play RX.app" into /Applications when done
+#   bash mac/build.sh --sim      also "RaceVRX Sim" (simulated adapters and transmitters: try it without hardware)
+#   bash mac/build.sh --install  also copy "RaceVRX.app" into /Applications when done
 #
 # Needs Apple's Command Line Tools and Homebrew; installs cmake, ninja, pkg-config, libusb and jpeg-turbo with brew.
 # Everything it prints also goes to build-mac.log (next to this folder's README.md).
@@ -35,7 +35,7 @@ fail() {
   exit 1
 }
 
-say "== Play RX $VERSION for macOS ($(uname -m), macOS $(sw_vers -productVersion 2>/dev/null))"
+say "== RaceVRX $VERSION for macOS ($(uname -m), macOS $(sw_vers -productVersion 2>/dev/null))"
 [ "$(uname -s)" = Darwin ] || fail "this script is for macOS (on Linux use linux/install.sh)"
 # A downloaded folder is quarantined (com.apple.quarantine on every file): macOS then refuses to run its scripts
 # ("bad interpreter: Operation not permitted" from fw/mips-stub.sh, which the build runs as a program).
@@ -58,11 +58,11 @@ say "   Homebrew: $(brew --prefix)"
 say "   installing / updating cmake ninja pkg-config libusb jpeg-turbo (a few minutes the first time)"
 brew install cmake ninja pkg-config libusb jpeg-turbo >>"$LOG" 2>&1 || fail "brew install (try: brew update && brew doctor)"
 BREW=$(brew --prefix)
-[ -f third_party/kepyur/native/CMakeLists.txt ] || fail "third_party/kepyur is missing: use the playrx-source-<version>.tar.gz from Releases, or clone with --recursive (docs/INSTALL-MAC.md)"
+[ -f third_party/kepyur/native/CMakeLists.txt ] || fail "third_party/kepyur is missing: use the racevrx-source-<version>.tar.gz from Releases, or clone with --recursive (docs/INSTALL-MAC.md)"
 
 say "== 2/5 build (2-5 minutes)"
-TARGETS="PlayRX"
-[ "$SIM" = 1 ] && TARGETS="$TARGETS PlayRX_sim gen_testsignal"
+TARGETS="RaceVRX"
+[ "$SIM" = 1 ] && TARGETS="$TARGETS RaceVRX_sim gen_testsignal"
 cmake -S . -B build/mac.noindex -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" >>"$LOG" 2>&1 || fail "cmake"
 # shellcheck disable=SC2086
 ninja -C build/mac.noindex $TARGETS >>"$LOG" 2>&1 || fail "compile"
@@ -100,8 +100,8 @@ mkdir -p "$OUT"
 APPS=()
 for t in $TARGETS; do
   case $t in
-    PlayRX) name="Play RX" ;;
-    PlayRX_sim) name="Play RX Sim" ;;
+    RaceVRX) name="RaceVRX" ;;
+    RaceVRX_sim) name="RaceVRX Sim" ;;
     *) continue ;;
   esac
   src="build/mac.noindex/$name.app"
@@ -119,32 +119,32 @@ done
 
 say "== 5/5 disk image"
 STAGE=$(mktemp -d)
-cp -R "$OUT/Play RX.app" "$STAGE/"
+cp -R "$OUT/RaceVRX.app" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-DMG="dist/PlayRX-$VERSION-mac.dmg"
+DMG="dist/RaceVRX-$VERSION-mac.dmg"
 rm -f "$DMG"
-hdiutil create -volname "Play RX $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >>"$LOG" 2>&1 || fail "hdiutil"
+hdiutil create -volname "RaceVRX $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >>"$LOG" 2>&1 || fail "hdiutil"
 rm -rf "$STAGE"
 
 if [ "$INSTALL" = 1 ]; then
   say "== installing to /Applications"
-  if pgrep -x "Play RX" >/dev/null 2>&1; then
-    say "   Play RX is running: quit it first (Play RX menu > Quit), then run this again with --install"
+  if pgrep -x "RaceVRX" >/dev/null 2>&1; then
+    say "   RaceVRX is running: quit it first (RaceVRX menu > Quit), then run this again with --install"
   else
-    rm -rf "/Applications/Play RX.app"
-    cp -R "$OUT/Play RX.app" /Applications/ || fail "copying to /Applications"
-    xattr -dr com.apple.quarantine "/Applications/Play RX.app" 2>/dev/null || true
-    say "   /Applications/Play RX.app"
+    rm -rf "/Applications/RaceVRX.app"
+    cp -R "$OUT/RaceVRX.app" /Applications/ || fail "copying to /Applications"
+    xattr -dr com.apple.quarantine "/Applications/RaceVRX.app" 2>/dev/null || true
+    say "   /Applications/RaceVRX.app"
   fi
 fi
 
 say ""
 say "Done:"
 say "  $ROOT/$DMG"
-say "  Open it and drag Play RX to Applications (or run this again with --install)."
+say "  Open it and drag RaceVRX to Applications (or run this again with --install)."
 if [ "$SIM" = 1 ]; then
-  say "  Play RX Sim (no adapters needed), from this folder in Terminal:"
+  say "  RaceVRX Sim (no adapters needed), from this folder in Terminal:"
   say "    mkdir -p rec && build/mac.noindex/gen_testsignal rec/sim_R1 --mhz 5658 --label R1"
-  say "    \"$OUT/Play RX Sim.app/Contents/MacOS/Play RX Sim\""
+  say "    \"$OUT/RaceVRX Sim.app/Contents/MacOS/RaceVRX Sim\""
 fi
 open -R "$DMG" 2>/dev/null || true

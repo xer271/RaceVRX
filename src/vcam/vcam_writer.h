@@ -1,6 +1,6 @@
 // The app's side of the virtual cameras (Windows): every pilot's newest picture into its shared memory block
 // (vcam_shared.h), and the cameras the user switched on registered for this user so other programs list them
-// ("Play RX Pilot 1" ...). frame() is a copy and never waits (the decoder threads call it).
+// ("RaceVRX Pilot 1" ...). frame() is a copy and never waits (the decoder threads call it).
 #pragma once
 #include <cstdint>
 #include <string>

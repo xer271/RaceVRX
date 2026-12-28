@@ -751,7 +751,7 @@ std::string FeedServer::slots_json() {
 
 std::string FeedServer::pilot_html(int slot, bool show_name) {
   std::ostringstream o;
-  o << R"(<!doctype html><html><head><meta charset="utf-8"><title>AnalogRX pilot )" << slot << R"(</title>
+  o << R"(<!doctype html><html><head><meta charset="utf-8"><title>RaceVRX pilot )" << slot << R"(</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -785,13 +785,13 @@ poll();
 
 std::string FeedServer::index_html() {
   std::ostringstream o;
-  o << R"(<!doctype html><html><head><meta charset="utf-8"><title>AnalogRX feeds</title>
+  o << R"(<!doctype html><html><head><meta charset="utf-8"><title>RaceVRX feeds</title>
 <style>
 body{font:15px system-ui,Segoe UI,sans-serif;margin:24px;background:#111;color:#eee}
 table{border-collapse:collapse}td,th{padding:6px 14px;text-align:left;border-bottom:1px solid #333}
 a{color:#7cc4ff}img{width:160px;height:120px;object-fit:contain;background:#000;display:block}
 code{background:#222;padding:2px 6px;border-radius:4px}
-</style></head><body><h2>AnalogRX feeds</h2>
+</style></head><body><h2>RaceVRX feeds</h2>
 <p>In OBS: <b>Sources &rarr; + &rarr; Browser</b>, URL = a pilot URL below, width 1280, height 960.
 Each slot keeps its URL when the pilot in it changes.</p>
 <table><tr><th>Slot</th><th>Pilot</th><th>Channel</th><th>OBS Browser Source URL</th><th></th></tr>)";

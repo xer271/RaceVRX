@@ -14,7 +14,7 @@ elif [ ! -f "$WDI" ]; then
   exit 1
 fi
 command -v makensis >/dev/null || { echo "makensis not found: pacman -S mingw-w64-ucrt-x86_64-nsis" >&2; exit 1; }
-cmake --build "$BUILD" --target PlayRX PlayLeagueCam
+cmake --build "$BUILD" --target RaceVRX PlayLeagueCam
 
 stage="$ROOT/dist/stage/RaceVRX"
 rm -rf "$stage"

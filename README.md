@@ -3,12 +3,11 @@
 # RaceVRX
 
 **RaceVRX is a fork of [Play RX](https://github.com/scerstt/PlayRX) by scerstt**, with its own name, look and version
-numbers (from 0.1.0; [VERSION-PLAYRX](VERSION-PLAYRX) has the Play RX release it is based on). The Windows app and
-installer are RaceVRX; the macOS and Linux packages are still named Play RX, and the guide below uses that name for what
-both apps share. RaceVRX uses Play RX's settings folder, so changing over keeps your feeds and settings.
+numbers (from 0.1.0; [VERSION-BASE](VERSION-BASE) has the Play RX release it is based on). Coming from Play RX: your
+feeds, adapter names and settings are copied over at the first start, and Play RX's own folder is left as it was.
 
 **Analog and HDZero 5.8 GHz FPV video on a PC or Mac**, received with cheap **RTL8812BU USB Wi-Fi adapters** used as
-software-defined radios. Each adapter receives one quad. Play RX decodes the picture and shows it in its window, in
+software-defined radios. Each adapter receives one quad. RaceVRX decodes the picture and shows it in its window, in
 OBS, in FPV Trackside and (on Windows) as webcams for other programs, and it can record every feed.
 
 **[Download for Windows](../../releases/latest)** · [Mac guide](docs/INSTALL-MAC.md) ·
@@ -62,7 +61,7 @@ What works where:
 - **Live:** every feed's picture at once. Click one to show it alone, press F11 for full screen, and change a feed's
   channel right on its tile.
 - **Feeds:** each has a name, a video system (analog, HDZero, or **Auto**, which finds out by itself) and a channel: Raceband by default; Fatshark, Boscam
-  A/B/E and Lowband can be turned on. A feed can also take its picture from another computer running Play RX (a
+  A/B/E and Lowband can be turned on. A feed can also take its picture from another computer running RaceVRX (a
   **feed node**), and on Windows from a USB video receiver or capture card.
 - **16:9 cameras:** **Picture** on each feed is Auto, 4:3 or 16:9. Auto follows the camera's own widescreen signal; many
   FPV cameras don't send one, so pick 16:9 yourself if the picture looks tall and thin.
@@ -80,7 +79,7 @@ other system, so a quad that crashes or flies behind a wall comes back as it was
 RotorHazard plugin) is taken as a first guess. It waits 10 s after the last picture before it changes over, and goes back
 to analog if HDZero gives no picture within 4 s (a strong quad on another channel). Choose **Analog** or **HDZero** to keep a feed on that one.
 
-- Modes: **720p60**, **540p90**, **540p60** (narrow band) and **1080p30**. Play RX finds the mode by itself.
+- Modes: **720p60**, **540p90**, **540p60** (narrow band) and **1080p30**. RaceVRX finds the mode by itself.
 - Raceband channels (R1–R8) only.
 - It takes about one processor core per feed, and always runs the adapter at 40 MS/s, so it needs a good USB 3 port.
 - **HDZero clean-up** (Settings → Picture) repairs the stray wrong squares that weak signal leaves in the picture.
@@ -93,7 +92,7 @@ to analog if HDZero gives no picture within 4 s (a strong quad on another channe
 again. Nothing is recorded before you press it. If a feed is lost, its recording waits for it (10 seconds by default),
 then the clip is saved, and a new one starts by itself when the feed is back.
 
-**Settings → Recording** has the folder (by default Play RX in your Videos folder), quality, disk limit (100 GB: the
+**Settings → Recording** has the folder (by default RaceVRX in your Videos folder), quality, disk limit (100 GB: the
 oldest recordings are deleted first), how long to wait for a lost feed, and whether to record a feed with no signal.
 On Linux it needs `ffmpeg`, which the installer adds.
 
@@ -104,9 +103,9 @@ On Linux it needs `ffmpeg`, which the installer adds.
   when you're not streaming.
 - **FPV Trackside** (Windows and macOS): each feed as its own RTMP stream. Turn it on in Settings, then in Trackside
   use Video Setup → Add → RTMP Server.
-- **Webcams** (Windows): each feed as a camera ("Play RX Pilot 1" …) for Discord, Zoom, OBS, Trackside and so on.
+- **Webcams** (Windows): each feed as a camera ("RaceVRX Pilot 1" …) for Discord, Zoom, OBS, Trackside and so on.
 - **Other devices:** the same pages work in any browser at `http://localhost:8090/`. Turn on network access in Settings
-  for tablets and other computers (it is always on when Play RX runs as a service on Linux).
+  for tablets and other computers (it is always on when RaceVRX runs as a service on Linux).
 
 ### Picture settings
 
@@ -170,12 +169,12 @@ guides have their own.
 ### No adapter is listed
 
 1. Plug the adapter straight into a **USB 3** port (usually blue), not through a hub.
-2. Close Play RX.
+2. Close RaceVRX.
 3. Open the **Start** menu, type **Set up adapters** and open **RaceVRX - Set up adapters**. Click **Yes** when Windows
    asks.
 4. It lists the adapters it found. Press **Y**. If it warns that one looks like this PC's own Wi-Fi, press **Enter** to
    leave everything as it is.
-5. When it says **Done**, unplug the adapter, plug it back in and start Play RX.
+5. When it says **Done**, unplug the adapter, plug it back in and start RaceVRX.
 6. If the tool found **none**, try another USB port. Still none: the adapter probably has another chip. Only **RTL8812BU**
    works, see [Hardware](#hardware).
 
@@ -216,7 +215,7 @@ The **Log** page says `deadline`. This was fixed in 0.9.3.65: install the newest
 3. Don't want to run it? You can [build it yourself](#build-from-source-windows).
 
 Still stuck? Ask on the [Discord](https://discord.gg/CyraVUs38j) or open an [issue](../../issues), with the text of the
-**Log** page and your Play RX version.
+**Log** page and your RaceVRX version.
 
 ## Slower PCs (Intel N100, Celeron, older laptops)
 
@@ -233,7 +232,7 @@ up or the log shows `decode` near 100%:
   and its cores to well under half speed. If the picture is fine at first and **breaks up after about 30 seconds**,
   this is the likely cause. Consider raising the long-term limit in the PC's **BIOS / UEFI setup** (look for
   *PL1*, *Power Limit 1* or *Long Duration Power Limit*), for example to the short-term limit (*PL2*). Only if the
-  PC's cooling can take it: it runs warmer. Play RX doesn't change this itself. On Linux it can also be raised
+  PC's cooling can take it: it runs warmer. RaceVRX doesn't change this itself. On Linux it can also be raised
   until the next restart without the BIOS: see [docs/INSTALL-LINUX.md](docs/INSTALL-LINUX.md#the-picture-breaks-up-after-about-30-seconds-a-small-intel-pc).
 
 ## Windows
@@ -250,13 +249,13 @@ Windows 10 or 11, 64-bit, with the Microsoft Edge WebView2 Runtime (part of Wind
    adapter set to WinUSB no longer works as a Wi-Fi card until its Wi-Fi driver is reinstalled. Don't use Zadig for
    this: with every device listed, one wrong pick replaces the driver of the PC's own Wi-Fi, Bluetooth or keyboard. If an adapter stops working after a Windows update, see
    [below](#adapter-stopped-working-after-a-windows-update).
-4. Start Play RX. The first time, a short guided setup checks the adapter and helps you get a picture (Settings →
+4. Start RaceVRX. The first time, a short guided setup checks the adapter and helps you get a picture (Settings →
    **Guided setup** opens it again). Then add a feed per transmitter on the **Feeds** page, and the pictures appear on
    **Live**.
 
 **Updating:** run the new installer over the old version. Your settings and feeds stay.
 
-Settings, feeds and adapter names are kept in `%APPDATA%\Play RX`. Uninstalling leaves them.
+Settings, feeds and adapter names are kept in `%APPDATA%\RaceVRX`. Uninstalling leaves them.
 
 ## Adapter stopped working after a Windows update
 
@@ -316,7 +315,7 @@ from a video or from someone else. In steps 4 and 5, put yours in place of `oemN
 
 ### Step 5: Remove the wrong driver
 
-1. Close Play RX.
+1. Close RaceVRX.
 2. Put your file in place of `oemNN.inf`, then run this in Terminal:
 
    ```powershell
@@ -331,7 +330,7 @@ from a video or from someone else. In steps 4 and 5, put yours in place of `oemN
 
 ### Step 6: Put the receiver driver back
 
-1. Check that Play RX is closed and your receiver adapters are plugged in.
+1. Check that RaceVRX is closed and your receiver adapters are plugged in.
 2. Open the **Start** menu, type **Set up adapters** and open **RaceVRX - Set up adapters**. Click **Yes** when Windows
    asks.
 3. It lists the adapters it found. Press **Y**. If it warns that one looks like this PC's own Wi-Fi, press **Enter** to
@@ -340,7 +339,7 @@ from a video or from someone else. In steps 4 and 5, put yours in place of `oemN
 
 ### Step 7: Check that it worked
 
-1. Start Play RX and open **Adapters & scan**.
+1. Start RaceVRX and open **Adapters & scan**.
 2. Look at the **Link** column:
 
    | You see | What to do |
@@ -379,7 +378,7 @@ macOS and Linux: the scripts in the guides above build from source for you.
 In an [MSYS2](https://www.msys2.org) **UCRT64** shell:
 
 ```bash
-git clone --recursive https://github.com/scerstt/PlayRX.git && cd PlayRX
+git clone --recursive https://github.com/xer271/RaceVRX.git && cd RaceVRX
 scripts/setup-msys2.sh            # GCC, CMake, Ninja, libusb, webview, NSIS (once)
 scripts/build-libusb.sh           # libusb with WinUSB RAW_IO, needed for 40 MS/s (once; optional at 20 MS/s)
 # kepyur is used unchanged upstream plus the patches in patches/ (see patches/README.md):
@@ -407,16 +406,16 @@ and Linux guides use).
 
 ## Credits and licence
 
-Play RX is built on [kepyur](https://github.com/gilankpam/kepyur), which does the radio and the video decoding through
+RaceVRX is built on [kepyur](https://github.com/gilankpam/kepyur), which does the radio and the video decoding through
 [wifi-sdr](https://github.com/gilankpam/wifi-sdr) and [devourer](https://github.com/OpenIPC/devourer). Its HDZero decoder and
 much of its USB 3 recovery come from [fpvDROID](https://github.com/Auburn/fpvDROID) by Auburn.
 
 Thank you to [gilankpam](https://github.com/gilankpam) (kepyur), [snokvist](https://github.com/snokvist) (most of wifi-sdr,
 the adapter's raw signal), [OpenIPC](https://github.com/OpenIPC) (devourer), [Auburn](https://github.com/Auburn) (fpvDROID) and
-[Uncle-Wade](https://github.com/Uncle-Wade), who brought fpvDROID's steady fields in a weak signal to Play RX.
+[Uncle-Wade](https://github.com/Uncle-Wade), who brought fpvDROID's steady fields in a weak signal to RaceVRX.
 The fast adapter start, the quicker reconnects and the fewer stream restarts come from Uncle-Wade's own fork.
 
-Play RX is free software under the **GNU General Public License, version 2** ([LICENSE](LICENSE)), as required by
+RaceVRX is free software under the **GNU General Public License, version 2** ([LICENSE](LICENSE)), as required by
 wifi-sdr and devourer, which it is built on. It comes with no warranty. Built with:
 
 | Component | Licence |
@@ -431,6 +430,6 @@ wifi-sdr and devourer, which it is built on. It comes with no warranty. Built wi
 | [libjpeg-turbo](https://libjpeg-turbo.org) (macOS, Linux) | IJG / BSD-style |
 | winpthreads (MinGW-w64 runtime, Windows) | MIT-style |
 
-devourer contains Realtek's firmware for the RTL8822B chip (as a C array), which ends up inside the Play RX
+devourer contains Realtek's firmware for the RTL8822B chip (as a C array), which ends up inside the RaceVRX
 program. That firmware is Realtek's, not covered by the GPL; it is distributed as devourer distributes it. See
 [NOTICE.txt](NOTICE.txt).

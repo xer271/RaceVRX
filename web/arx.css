@@ -1,4 +1,4 @@
-/* Play RX / Play League design system (Graphite / Purple): one set of tokens and components for the app, the OBS pages and the overlays.
+/* RaceVRX / Play League design system (Graphite / Purple): one set of tokens and components for the app, the OBS pages and the overlays.
    Dark by design: it runs beside video at a race, and the same look goes out on the broadcast. */
 
 :root {
@@ -497,7 +497,7 @@ body.broadcast { background: transparent; overflow: hidden; }
 
 .places { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: var(--s3); }
 
-/* ---------- editions: Play RX hides the racing parts of the shared UI ---------- */
+/* ---------- editions: RaceVRX hides the racing parts of the shared UI ---------- */
 body.rx .league-only { display: none !important; }
 /* feed node mode: only the pages a node needs (its slots are run by the race PC) */
 body.node-mode .league-only:not([data-view="timing"]), body.node-mode #nav .nav-item[data-view="obs"] { display: none !important; }  /* Timing stays: view only on a node */
@@ -1158,7 +1158,7 @@ html.fd-light { color-scheme: light; }
 .fd-gr > .row { display: flex; flex-wrap: nowrap; gap: var(--s2); width: 100%; }
 .fd-gr > .row > .fd-unit { flex: 1; min-width: 0; }
 .fd-gf .faint { font-weight: 400; }
-/* Play RX's feeds have no Timing column: Outputs takes the rest of the row, so its right edge meets Remove's */
+/* RaceVRX's feeds have no Timing column: Outputs takes the rest of the row, so its right edge meets Remove's */
 .sl-card.rx .sl-body { grid-template-columns: minmax(300px, 2fr) minmax(220px, 2fr); }
 .sl-f .row .input.num { flex: 1; width: auto !important; min-width: 0; height: 30px; }
 .sl-f .row .btn { height: 30px; min-width: 64px; justify-content: center; }

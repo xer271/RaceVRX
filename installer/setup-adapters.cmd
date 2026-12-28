@@ -1,5 +1,5 @@
 @echo off
-rem Sets the WinUSB driver on the RTL8812BU USB Wi-Fi adapters plugged in now, so Play RX can use
+rem Sets the WinUSB driver on the RTL8812BU USB Wi-Fi adapters plugged in now, so RaceVRX can use
 rem them as receivers (the adapter stops working as Wi-Fi). Uses libwdi's wdi-simple (the library behind Zadig).
 rem   setup-adapters.cmd          from the Start menu: asks for admin rights, lists the adapters, asks, shows what it did
 rem   setup-adapters.cmd /list    lists them only (setup shows this and asks); exit codes of find-adapters.ps1
@@ -99,9 +99,9 @@ set VID=%1
 set PID=%2
 if not defined QUIET echo Setting up %VID%:%PID% ...
 if defined QUIET (
-  %WDI% --vid %VID% --pid %PID% --type 0 --name "RTL8812BU (Play RX receiver)" --manufacturer "Play RX" --inf rtl8812bu_winusb.inf --dest %DEST% --silent
+  %WDI% --vid %VID% --pid %PID% --type 0 --name "RTL8812BU (RaceVRX receiver)" --manufacturer "RaceVRX" --inf rtl8812bu_winusb.inf --dest %DEST% --silent
 ) else (
-  %WDI% --vid %VID% --pid %PID% --type 0 --name "RTL8812BU (Play RX receiver)" --manufacturer "Play RX" --inf rtl8812bu_winusb.inf --dest %DEST% --progressbar
+  %WDI% --vid %VID% --pid %PID% --type 0 --name "RTL8812BU (RaceVRX receiver)" --manufacturer "RaceVRX" --inf rtl8812bu_winusb.inf --dest %DEST% --progressbar
 )
 if not errorlevel 1 if errorlevel 0 (
   set OK=1

@@ -195,8 +195,8 @@ addEventListener('keydown', e => {
 });
 
 // ---------------------------------------------------------------- editions
-// One UI for both products: Play League (receivers + racing) and Play RX (receivers only: feeds to the app
-// and OBS). In Play RX the racing parts (class league-only) are hidden and "pilots" read as "feeds".
+// One UI for both products: Play League (receivers + racing) and RaceVRX (receivers only: feeds to the app
+// and OBS). In RaceVRX the racing parts (class league-only) are hidden and "pilots" read as "feeds".
 const isRx = () => S.state?.edition === 'rx';
 function applyEdition() {
   const rx = isRx(), product = S.state?.product || (rx ? 'RaceVRX' : 'Play League');
@@ -222,7 +222,7 @@ function route() {
   const nodeMode = !!S.settings?.node_mode;
   document.body.classList.toggle('node-mode', nodeMode);
   const name = name0 || (nodeMode ? 'node' : S.state?.edition === 'rx' ? 'live' : 'dash');  // Play League opens on the Dashboard; a feed node on its page
-  const rxOff = false;  // the racing views are not in Play RX
+  const rxOff = false;  // the racing views are not in RaceVRX
   const nodeOff = nodeMode && !['node', 'live', 'pilots', 'adapters', 'analyser', 'settings', 'log', 'news', 'timing'].includes(name);  // a feed node: no racing pages (Timing: view only)
   const view = nodeOff ? 'node' : views[name] && !rxOff ? name : 'live';
   $$('#nav .nav-item').forEach(a => a.classList.toggle('active', a.dataset.view === view));
@@ -562,7 +562,7 @@ async function setCam(n, on) {
 
 // ---- Pilots: add, rename, change channel, remove; OBS URLs
 views.pilots = el => {
-  // Play RX calls them feeds, and sets each feed's gain here (it has no Timing page)
+  // RaceVRX calls them feeds, and sets each feed's gain here (it has no Timing page)
   const rx = isRx(), Noun = rx ? 'Feed' : 'Pilot', noun = Noun.toLowerCase();
   el.innerHTML = `
     <div class="view-head"><h1>${rx ? 'Feeds' : 'Slots'}</h1><span class="sub">${rx ? 'Each feed gets a slot, an adapter and an OBS feed of its own.'
@@ -1689,7 +1689,7 @@ views.log = el => {
   try { S.channels = await get('/api/channels'); } catch { S.channels = [{name: 'R1', band: 'R', mhz: 5658}]; }
   try { S.settings = await get('/api/settings'); } catch { /* defaults */ }
   try { S.state = await get('/api/state'); } catch { /* the engine may still be starting */ }
-  applyEdition();  // before the first full poll: Play RX must not ask for the race start
+  applyEdition();  // before the first full poll: RaceVRX must not ask for the race start
   await pollState().catch(() => {});
   if (S.settings.setup_done === false && !location.hash) location.replace('#/setup');  // a new installation: the guided setup, until it is finished or closed
   route();

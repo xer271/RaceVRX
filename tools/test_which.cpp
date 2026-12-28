@@ -1,7 +1,7 @@
 // test_which: does src/radio/which.cpp tell HDZero, analog and neither apart? No adapter needed.
 //
 //   test_which [ANALOG.cs16 ...]     recordings at 40 MS/s, the transmitter at their centre (gen_testsignal's)
-//   test_which --write OUT [MHZ]     10 ms of the made-up HDZero as OUT.cs16 and OUT.json, for PlayRX_sim
+//   test_which --write OUT [MHZ]     10 ms of the made-up HDZero as OUT.cs16 and OUT.json, for RaceVRX_sim
 //
 // HDZero here is made up: symbols of its size with random data on its carriers, not a real transmitter's frames. Every
 // signal is looked at as the radio would get it: 40 MS/s (the HDZero watch), and 20 MS/s with the carrier 4 MHz

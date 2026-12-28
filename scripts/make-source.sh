@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The complete source of a release, as one file: dist/racevrx-source-<version>.tar.gz. It is this repository with
 # the kepyur submodule (and its own submodules) checked out and patches/ already applied, so it builds without git
-# and is exactly the source the release's PlayRX.exe was built from. Attach it to the GitHub release.
+# and is exactly the source the release's RaceVRX.exe was built from. Attach it to the GitHub release.
 # Run from a checkout where `git submodule update --init --recursive` and the patches (README.md) are done.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

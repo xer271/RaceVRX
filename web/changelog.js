@@ -9,7 +9,7 @@
 //
 // One change per line, in words a pilot understands:
 //   ['new' | 'better' | 'fixed', 'text']                    both apps
-//   ['new', 'text', 'rx']                                   Play RX / RaceVRX only
+//   ['new', 'text', 'rx']                                   RaceVRX only
 //
 // RaceVRX counts its own versions from 0.1.0, always three numbers. Play RX's have four. Every RaceVRX version is newer
 // than every Play RX version (cmpVer), so whoever comes from Play RX sees what is new here.
@@ -20,10 +20,14 @@
 // The versions on GitHub, oldest first. The two apps do not always go out together: an entry only one of them has is
 // shown as part of the other's next version.
 export const SHIPPED = {
-  rx: ['0.9.2.44', '0.9.2.55', '0.9.2.62', '0.9.2.80', '0.9.2.108', '0.9.3.01', '0.9.3.03', '0.9.3.43', '0.9.3.44', '0.9.3.45', '0.9.3.46', '0.9.3.47', '0.9.3.64', '0.9.3.65', '0.9.3.66', '0.9.3.74', '0.9.3.82', '0.1.0', '0.2.0', '0.2.1', '0.2.2'],
+  rx: ['0.9.2.44', '0.9.2.55', '0.9.2.62', '0.9.2.80', '0.9.2.108', '0.9.3.01', '0.9.3.03', '0.9.3.43', '0.9.3.44', '0.9.3.45', '0.9.3.46', '0.9.3.47', '0.9.3.64', '0.9.3.65', '0.9.3.66', '0.9.3.74', '0.9.3.82', '0.1.0', '0.2.0', '0.2.1', '0.2.2', '0.2.3'],
 };
 
 export const LOG = [
+  {v: '0.2.3', d: '2026-12-27', c: [
+    ['better', 'Settings, feeds and adapter names now have a RaceVRX folder of their own. What you had is copied there at the first start, and the old folder stays as it was.', 'rx'],
+    ['better', 'The Mac and Linux versions are called RaceVRX too.', 'rx'],
+  ]},
   {v: '0.2.2', d: '2026-12-27', c: [
     ['new', 'Static instead of No Signal now also works on a feed on System Auto while it waits for HDZero. A feed set to HDZero still says NO SIGNAL.', 'rx'],
   ]},

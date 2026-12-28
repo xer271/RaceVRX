@@ -1,9 +1,9 @@
-// Play RX: HDZero's OSD (the flight controller's characters, which the VTX sends beside the picture on its data link:
+// RaceVRX: HDZero's OSD (the flight controller's characters, which the VTX sends beside the picture on its data link:
 // kepyur dsp/hdz/datalink.h) drawn onto the decoded pictures, so that it is in every feed: the app, OBS, the cameras,
 // Trackside and the recordings. HDZero does not put the OSD in the picture: the goggles draw it from that data.
 //
 // Ported from fpvDROID by Auburn (github.com/Auburn/fpvDROID, native/dsp/hdz/osd_draw.*, GPL-2.0), which draws it as a
-// layer the GPU lays over the picture. Play RX has no such layer, so the layer is laid on here, on the CPU:
+// layer the GPU lays over the picture. RaceVRX has no such layer, so the layer is laid on here, on the CPU:
 // - The layer is the goggles' own screen, 1280 x 720, laid out as the HDZero goggles lay it out (hdzero-goggle
 //   src/core/osd.c): the 50 x 18 grid at (20, 40), any other grid (53 x 20) centred, in glyphs of 24 x 36 px as the
 //   font has them. Only the OSD rows that changed are drawn again.

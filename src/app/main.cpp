@@ -84,6 +84,7 @@ bool g_headless = true;
 #include "capture.h"
 #include "net_feed.h"
 #include "timing.h"
+#include "carry_over.h"  // settings from before the change of name
 #include "bringup.h"  // short waits kept short while an adapter opens
 #include "usb_info.h"  // USB check: host controller, power source and plan
 #ifdef ANALOGRX_SIM
@@ -163,7 +164,7 @@ std::string narrow(const std::wstring &w) {
   WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), s.data(), n, nullptr, nullptr);
   return s;
 }
-[[maybe_unused]] std::wstring widen(const std::string &s) {  // (Play RX: unused on Windows)
+[[maybe_unused]] std::wstring widen(const std::string &s) {  // (RaceVRX: unused on Windows)
   if (s.empty()) return {};
   const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
   std::wstring w(n, L'\0');
@@ -243,7 +244,7 @@ struct Settings {
   std::string precheck = "brief";
   // timing only: no video; each adapter times up to 3 pilots on neighbouring channels (lap timing for more
   // pilots than adapters, and a light load: a Raspberry Pi times 4+ pilots)
-#if defined(__linux__) && !defined(ARX_EDITION_RX)  // (Play RX shows video on Linux too)
+#if defined(__linux__) && !defined(ARX_EDITION_RX)  // (RaceVRX shows video on Linux too)
   bool timing_only = true;  // the Pi: timing only and portable by default (easy to turn off from a PC, hard to turn on from a phone)
 #else
   bool timing_only = false;
@@ -267,7 +268,7 @@ struct Settings {
   bool fd_recover = true, fd_noise = true, fd_hold = true, fd_levels = false;  // its picture switches (arx::FpvdOpts)
   bool fusion = false;      // ... through a filter each (radio/fuse.h) instead of one weight each
   // the DVR: every slot recorded while it is on (H.264 MP4), oldest deleted past the limit. Play League: on from the
-  // start; Play RX: off at every start, until Record is pressed (load_settings)
+  // start; RaceVRX: off at every start, until Record is pressed (load_settings)
   bool dvr_on = true;
   std::string dvr_dir;      // "" = Videos\<the app's name> (simulator: next to the app)
   double dvr_max_gb = 100;
@@ -437,15 +438,15 @@ std::vector<int> rh_skip_list(const std::string &s) {
 }
 
 // A live event for the UI and the overlays (/ws/events): {"type":"...", ...extra}
-[[maybe_unused]] void emit(const char *type, const std::string &extra = {}) {  // (Play RX: nothing to announce)
+[[maybe_unused]] void emit(const char *type, const std::string &extra = {}) {  // (RaceVRX: nothing to announce)
   g_feeds.publish(std::string("{\"type\":\"") + type + "\"" + extra + "}");
 }
 
-// The two products built from this file: Play League (receivers + racing) and Play RX (receivers only:
+// The two products built from this file: Play League (receivers + racing) and RaceVRX (receivers only:
 // feeds to the app window and OBS; no timing, race, race start or voice).
 #ifdef ARX_EDITION_RX
 constexpr bool kRx = true;
-constexpr const char *kProduct = "RaceVRX";  // (this fork's name; "Play RX" in comments and file names is the same edition)
+constexpr const char *kProduct = "RaceVRX";
 #else
 constexpr bool kRx = false;
 constexpr const char *kProduct = "Play League";
@@ -456,7 +457,7 @@ constexpr const char *kProduct = "Play League";
 #define ARX_VERSION "dev"
 #endif
 constexpr const char *kVersion = ARX_VERSION;
-// the Play RX release RaceVRX is based on (the VERSION-PLAYRX file)
+// the Play RX release RaceVRX is based on (the VERSION-BASE file)
 #ifndef ARX_BASE_VERSION
 #define ARX_BASE_VERSION ""
 #endif
@@ -623,38 +624,43 @@ bool set_slot_kind(int n, kp::Kind k);  // Analog / HDZero (below)
 double hdz_channel_mhz(double mhz);
 
 // ---------------------------------------------------------------- persistence
-// The apps keep their files in the user's profile, %APPDATA%\Play League (or Play RX), because an installed
+// The apps keep their files in the user's profile, %APPDATA%\Play League (or RaceVRX), because an installed
 // exe in Program Files cannot write next to itself. The simulated builds (development) stay next to the exe.
-// Play RX keeps its own feeds and settings, so it never touches Play League's pilots.
-// RaceVRX uses Play RX's folder and files on purpose: whoever changes over keeps every feed, name and setting.
+// RaceVRX keeps its own feeds and settings, so it never touches Play League's pilots.
+// What Play RX kept, which RaceVRX up to 0.2.2 used too, is copied over at the first start (carry_over.h).
 std::filesystem::path data_dir() {
   static std::filesystem::path d;
   if (!d.empty()) return d;
   if (g_app.sim) return d = std::filesystem::path(exe_dir());
 #ifdef _WIN32
   const wchar_t *ad = _wgetenv(L"APPDATA");
-  d = std::filesystem::path(ad && *ad ? std::wstring(ad) : exe_dir()) / (kRx ? L"Play RX" : L"Play League");
+  d = std::filesystem::path(ad && *ad ? std::wstring(ad) : exe_dir()) / (kRx ? L"RaceVRX" : L"Play League");
 #else
 #ifdef __APPLE__
-  // macOS: ~/Library/Application Support/Play League (or Play RX)
-  d = std::filesystem::path(home_dir()) / "Library" / "Application Support" / (kRx ? "Play RX" : "Play League");
+  // macOS: ~/Library/Application Support/Play League (or RaceVRX)
+  d = std::filesystem::path(home_dir()) / "Library" / "Application Support" / (kRx ? "RaceVRX" : "Play League");
 #else
-  // Linux: $XDG_DATA_HOME/play-league (or play-rx), normally ~/.local/share/play-league
+  // Linux: $XDG_DATA_HOME/play-league (or racevrx), normally ~/.local/share/play-league
   const char *xdg = std::getenv("XDG_DATA_HOME");
   d = (xdg && *xdg ? std::filesystem::path(xdg) : std::filesystem::path(home_dir()) / ".local" / "share") /
-      (kRx ? "play-rx" : "play-league");
+      (kRx ? "racevrx" : "play-league");
 #endif
 #endif
   std::error_code ec;
   std::filesystem::create_directories(d, ec);
+#ifdef __linux__
+  if (kRx) arx::carry_over(d.parent_path() / "play-rx", d);
+#else
+  if (kRx) arx::carry_over(d.parent_path() / "Play RX", d);
+#endif
   return d;
 }
 std::filesystem::path config_path() {
-  if (kRx) return data_dir() / (g_app.sim ? L"playrx_feeds_sim.cfg" : L"playrx_feeds.cfg");
+  if (kRx) return data_dir() / (g_app.sim ? L"racevrx_feeds_sim.cfg" : L"racevrx_feeds.cfg");
   return data_dir() / (g_app.sim ? L"pilots_sim.cfg" : L"pilots.cfg");
 }
 std::filesystem::path settings_path() {
-  if (kRx) return data_dir() / (g_app.sim ? L"playrx_settings_sim.cfg" : L"playrx_settings.cfg");
+  if (kRx) return data_dir() / (g_app.sim ? L"racevrx_settings_sim.cfg" : L"racevrx_settings.cfg");
   return data_dir() / (g_app.sim ? L"settings_sim.cfg" : L"settings.cfg");
 }
 
@@ -872,7 +878,7 @@ void load_settings() {
   f.close();
   if (kRx) {
     g_settings.timing_only = false;  // lap timing is Play League's: here it would only stop the video
-    g_settings.dvr_on = false;       // Play RX records only from a press of Record: never by itself after a start
+    g_settings.dvr_on = false;       // RaceVRX records only from a press of Record: never by itself after a start
   }
   if (g_settings.seen_version.empty()) {
     std::error_code ec;
@@ -1150,7 +1156,7 @@ void save_pilots() {
 }
 
 std::filesystem::path adapters_path() {
-  return data_dir() / (kRx ? (g_app.sim ? "playrx_adapters_sim.cfg" : "playrx_adapters.cfg") : (g_app.sim ? "adapters_sim.cfg" : "adapters.cfg"));
+  return data_dir() / (kRx ? (g_app.sim ? "racevrx_adapters_sim.cfg" : "racevrx_adapters.cfg") : (g_app.sim ? "adapters_sim.cfg" : "adapters.cfg"));
 }
 void save_adapter_names() {
   std::ostringstream f;
@@ -2052,7 +2058,7 @@ bool update_pilot(int n, const std::string &body) {
     if (!nm.empty()) s->name = nm, s->pilot_id = jhas(body, "pilot_id") ? s->pilot_id : 0;  // typed: a guest
   }
   // "system": "analog" / "hdzero", or "auto"; "auto_system": false: that one and no other. Without it, a slot on Auto
-  // stays on Auto and takes the system as a first guess (HeatSync's, from the pilot's entry in RotorHazard): not
+  // stays on Auto and takes the system as a first guess (RaceVRX Sync's, from the pilot's entry in RotorHazard): not
   // where the slot has had a picture on that channel in the last 10 s (a quad behind a wall), which knows better.
   const std::string system = jstr(body, "system");
   if (jhas(body, "auto_system") || system == "auto") {
@@ -2498,10 +2504,10 @@ bool video_ok(int n) {
   if (s && ext_video(n)) return g_cap[n].running() && now_ms() - g_cap[n].last_frame_ms() < 1500;
   return s && s->rx.radio && !s->rx.opening && jbool(s->rx.status, "locked");
 }
-bool pilot_from_list(int64_t, std::string &, std::string &) { return false; }  // no pilot list in Play RX
+bool pilot_from_list(int64_t, std::string &, std::string &) { return false; }  // no pilot list in RaceVRX
 
-void rh_apply() {}              // no RotorHazard in Play RX
-void apply_voice_settings() {}  // no voice in Play RX
+void rh_apply() {}              // no RotorHazard in RaceVRX
+void apply_voice_settings() {}  // no voice in RaceVRX
 
 // ---------------------------------------------------------------- JSON for the UI (engine thread)
 int slot_no(const Slot &s) {
@@ -2870,25 +2876,26 @@ bool serve_file(const std::string &rel, std::string &type, std::string &out) {
 }
 
 // ---------------------------------------------------------------- the DVR (src/dvr): settings, folder, API
+// The default folder; recordings made under the old name: carry on in their folder
+std::filesystem::path dvr_default(const std::filesystem::path &videos, const char *name, const char *old) {
+  std::error_code ec;
+  return kRx && !std::filesystem::exists(videos / name, ec) && std::filesystem::exists(videos / old, ec) ? videos / old : videos / name;
+}
 std::filesystem::path dvr_folder() {
   if (!g_settings.dvr_dir.empty()) return std::filesystem::path(widen(g_settings.dvr_dir));
   if (g_app.sim) return std::filesystem::path(exe_dir()) / L"dvr";  // the simulator keeps out of Videos
 #ifdef _WIN32
   PWSTR v = nullptr;
   std::filesystem::path p;
-  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Videos, 0, nullptr, &v)) && v) {
-    p = std::filesystem::path(v) / (kRx ? L"RaceVRX" : L"Play League");
-    std::error_code ec;  // recordings made before the change of name: carry on in their folder
-    if (kRx && !std::filesystem::exists(p, ec) && std::filesystem::exists(std::filesystem::path(v) / L"Play RX", ec)) p = std::filesystem::path(v) / L"Play RX";
-  }
+  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Videos, 0, nullptr, &v)) && v) p = dvr_default(v, kRx ? "RaceVRX" : "Play League", "Play RX");
   else p = data_dir() / L"DVR";
   CoTaskMemFree(v);
   return p;
 #else
 #ifdef __APPLE__
-  return std::filesystem::path(home_dir()) / "Movies" / (kRx ? "Play RX" : "Play League");  // the Mac's Movies folder
+  return dvr_default(std::filesystem::path(home_dir()) / "Movies", kRx ? "RaceVRX" : "Play League", "Play RX");  // the Mac's Movies folder
 #else
-  return std::filesystem::path(home_dir()) / "Videos" / (kRx ? "play-rx" : "play-league");  // ~/Videos/play-league
+  return dvr_default(std::filesystem::path(home_dir()) / "Videos", kRx ? "racevrx" : "play-league", "play-rx");  // ~/Videos/play-league
 #endif
 #endif
 }
@@ -3130,7 +3137,7 @@ bool api(const std::string &method, const std::string &full, const std::string &
   if (get && path == "/api/state") {
     fn = [&] { out = state_json(); };
   } else if (get && path == "/api/race") {
-    // no races in Play RX: every slot with no laps (the OBS pages read this)
+    // no races in RaceVRX: every slot with no laps (the OBS pages read this)
     fn = [&] {
       std::string p;
       for (int i = 1; i <= kMaxSlots; i++) p += (i > 1 ? ",{\"slot\":" : "{\"slot\":") + std::to_string(i) + ",\"laps\":0}";
@@ -3300,7 +3307,7 @@ LRESULT CALLBACK engine_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
   case WM_TIMER:
     if (wp == kTimerTiming) {
       feed_timing();
-      if (!kRx) {  // Play RX: no race start
+      if (!kRx) {  // RaceVRX: no race start
       }
     }
     else poll_status();
@@ -3562,7 +3569,7 @@ int main(int argc_in, char **argv_in) {
   WNDCLASSEXW wc{sizeof wc};
   wc.lpfnWndProc = engine_proc;
   wc.hInstance = inst;
-  wc.lpszClassName = L"AnalogRXEngine";
+  wc.lpszClassName = L"RaceVRXEngine";
   RegisterClassExW(&wc);
   g_engine = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, inst, nullptr);
 #else

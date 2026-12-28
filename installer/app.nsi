@@ -8,7 +8,7 @@
 ;   ICON     the .ico of the setup, the uninstaller and the app
 ;   REPLACES the name of the app this one takes the place of ("Play RX"), REPLACES_KEY its uninstall key and
 ;            REPLACES_EXE its program: found installed, setup offers to remove it (its settings stay and are used)
-; The apps keep their data in %APPDATA%\<product> (RaceVRX: Play RX's folder); uninstalling leaves it.
+; The apps keep their data in %APPDATA%\<product>; uninstalling leaves it.
 
 Unicode true
 !include "MUI2.nsh"
@@ -81,7 +81,7 @@ Section "${PRODUCT}" SecApp
     ReadRegStr $R0 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${REPLACES_KEY}" "InstallLocation"
     ${If} $R0 != ""
     ${AndIf} ${FileExists} "$R0\Uninstall ${REPLACES}.exe"
-      ${If} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION "${REPLACES} is installed. ${PRODUCT} takes its place and uses its settings, and the two cannot run at the same time.$\r$\n$\r$\nRemove ${REPLACES}? Its settings and recordings are kept." /SD IDYES IDYES`
+      ${If} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION "${REPLACES} is installed. ${PRODUCT} takes its place and copies its settings, and the two cannot run at the same time.$\r$\n$\r$\nRemove ${REPLACES}? Its settings and recordings are kept." /SD IDYES IDYES`
         !insertmacro WaitClosed "$R0\${REPLACES_EXE}" "${REPLACES}"
         DetailPrint "Removing ${REPLACES}..."
         ExecWait '"$R0\Uninstall ${REPLACES}.exe" /S _?=$R0'  ; (_?=: waits until it is done, but leaves itself)

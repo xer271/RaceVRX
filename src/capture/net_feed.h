@@ -1,7 +1,7 @@
 // Shared cameras: one PC's adapters feeding another PC's race over the network (USB 3 bandwidth limits how
 // many adapters one PC can run; a second PC as a "feed node" adds more).
 //
-//   Feed node (the PC with the extra adapters): runs Play League / Play RX in feed node mode. Its slots are
+//   Feed node (the PC with the extra adapters): runs Play League / RaceVRX in feed node mode. Its slots are
 //   handed out to race PCs (POST /api/node/feed), and each one streams on GET /node/stream/<slot>: messages
 //   [type u8][length u32 little-endian][payload]:
 //     1  a picture, JPEG

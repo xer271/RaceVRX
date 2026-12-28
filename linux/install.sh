@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Play RX on Linux: build and install to /opt/play-rx.
-#   A PC with a desktop: an app like on Windows (its own window, in the applications menu as "Play RX"), started
+# RaceVRX on Linux: build and install to /opt/racevrx.
+#   A PC with a desktop: an app like on Windows (its own window, in the applications menu as "RaceVRX"), started
 #   when you want it. A Raspberry Pi: headless, a service that starts at every boot; the UI is a web page.
 # Full instructions and troubleshooting: docs/INSTALL-LINUX.md
 #
 # Run as your normal user (not with sudo; it asks for your password for the system parts):
-#   bash linux/install.sh               install / update Play RX (a Pi: and start it, then at every boot)
+#   bash linux/install.sh               install / update RaceVRX (a Pi: and start it, then at every boot)
 #   bash linux/install.sh --service     a PC too: run it as a service, started at every boot (headless)
-#   bash linux/install.sh --no-service  a Pi too: no service; start it yourself with /opt/play-rx/play-rx
-#   bash linux/install.sh --sim         also build the simulated version (no adapters needed: build/linux/play-rx-sim)
+#   bash linux/install.sh --no-service  a Pi too: no service; start it yourself with /opt/racevrx/racevrx
+#   bash linux/install.sh --sim         also build the simulated version (no adapters needed: build/linux/racevrx-sim)
 # The UI: the app window, or http://localhost:8090/ on this computer, or http://<this-computer>:8090/ from another one.
 #
 # Works on Debian 12+, Ubuntu 22.04+, Raspberry Pi OS (64-bit) and their relatives (apt); Fedora (dnf) and
@@ -44,8 +44,8 @@ fail() {
   echo "See docs/INSTALL-LINUX.md > Troubleshooting. When asking for help, attach install.log."
   exit 1
 }
-DEST=/opt/play-rx
-[ -f third_party/kepyur/native/CMakeLists.txt ] || fail "third_party/kepyur is missing: use the playrx-source-<version>.tar.gz from Releases, or clone with --recursive (docs/INSTALL-LINUX.md)"
+DEST=/opt/racevrx
+[ -f third_party/kepyur/native/CMakeLists.txt ] || fail "third_party/kepyur is missing: use the racevrx-source-<version>.tar.gz from Releases, or clone with --recursive (docs/INSTALL-LINUX.md)"
 
 # a Raspberry Pi (headless service, its exact processor) or a PC (the app window)
 MODEL=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || echo "")
@@ -59,7 +59,7 @@ case "$MODEL" in *"Raspberry Pi"* | *"Compute Module"*) PI=1 ;; esac
 [ -n "$SERVICE" ] || SERVICE=$PI
 WINDOW=$((1 - PI))   # a PC: the app window (WebKitGTK)
 
-say "== Play RX $VERSION for Linux ($(uname -m))"
+say "== RaceVRX $VERSION for Linux ($(uname -m))"
 say "== 1/6 packages (compiler, CMake, Ninja, libusb, libjpeg-turbo$([ "$WINDOW" = 1 ] && echo ", WebKitGTK for the window"))"
 if command -v apt-get >/dev/null 2>&1; then
   sudo apt-get update -qq >>"$LOG" 2>&1 || fail "apt-get update"
@@ -84,11 +84,11 @@ else
 fi
 command -v xxd >/dev/null 2>&1 || fail "xxd is missing (Debian/Ubuntu: sudo apt install xxd; older: vim-common; Arch: tinyxxd)"
 command -v ffmpeg >/dev/null 2>&1 || say "   ffmpeg could not be installed: everything works except recording"
-[ "$PI" = 0 ] && [ "$WINDOW" = 0 ] && say "   WebKitGTK could not be installed: no app window, Play RX runs in the browser only"
+[ "$PI" = 0 ] && [ "$WINDOW" = 0 ] && say "   WebKitGTK could not be installed: no app window, RaceVRX runs in the browser only"
 
 say "== 2/6 the adapters: USB access, and Linux's own Wi-Fi driver kept off them"
-sudo install -m 644 linux/60-play-rx-rtl8812bu.rules /etc/udev/rules.d/ || fail "udev rule"
-sudo install -m 644 linux/play-rx-blacklist.conf /etc/modprobe.d/ || fail "driver blacklist"
+sudo install -m 644 linux/60-racevrx-rtl8812bu.rules /etc/udev/rules.d/ || fail "udev rule"
+sudo install -m 644 linux/racevrx-blacklist.conf /etc/modprobe.d/ || fail "driver blacklist"
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=usb
 # if a Wi-Fi driver already holds a plugged-in adapter, let go of it now (the blacklist covers the next boot)
@@ -101,7 +101,7 @@ sudo usermod -aG plugdev "$ME" >>"$LOG" 2>&1 || true
 # the app (not the service, which has its own permission): the radio threads may raise their priority, so USB never
 # misses the adapter's tiny buffer (takes effect at the next login)
 if [ "$PI" = 0 ]; then
-  echo "@plugdev - nice -10" | sudo tee /etc/security/limits.d/90-play-rx.conf >/dev/null
+  echo "@plugdev - nice -10" | sudo tee /etc/security/limits.d/90-racevrx.conf >/dev/null
 fi
 
 say "== 3/6 build (2-5 minutes on a PC, 10-20 minutes on a Raspberry Pi)"
@@ -110,8 +110,8 @@ JOBS=$(nproc 2>/dev/null || echo 2)
 [ "$JOBS" -gt 8 ] && JOBS=8
 [ "$MEM" -lt 3000 ] && JOBS=2   # 1-2 GB: fewer compilers at once, or it runs out of memory
 [ "$MEM" -lt 1500 ] && JOBS=1
-TARGETS="PlayRX"
-[ "$SIM" = 1 ] && TARGETS="$TARGETS PlayRX_sim gen_testsignal"
+TARGETS="RaceVRX"
+[ "$SIM" = 1 ] && TARGETS="$TARGETS RaceVRX_sim gen_testsignal"
 # a Raspberry Pi: compile for its exact processor (the decoder runs noticeably faster than a generic ARM build)
 FLAGS=""
 [ -n "$CPU" ] && FLAGS="-mcpu=$CPU"
@@ -125,10 +125,21 @@ ninja -C build/linux -j "$JOBS" $TARGETS 2>&1 | tee -a "$LOG" | grep -E "^\[[0-9
 [ "${PIPESTATUS[0]}" = 0 ] || fail "compile"
 
 say "== 4/6 install to $DEST"
-if systemctl is-active --quiet play-rx 2>/dev/null; then sudo systemctl stop play-rx; fi
-pkill -x play-rx 2>/dev/null && sleep 2   # the app, if it is open: the new version replaces it
+# an install from before the change of name (Play RX): out of the way, or both would want the adapters and port 8090.
+# Its settings stay in ~/.local/share/play-rx; RaceVRX copies them at its first start.
+if [ -d /opt/play-rx ] || [ -f /etc/systemd/system/play-rx.service ]; then
+  say "   replacing Play RX (its settings are kept)"
+  sudo systemctl disable --now play-rx >>"$LOG" 2>&1 || true
+  pkill -x play-rx 2>/dev/null && sleep 2
+  sudo rm -f /etc/systemd/system/play-rx.service /etc/udev/rules.d/60-play-rx-rtl8812bu.rules /etc/modprobe.d/play-rx-blacklist.conf \
+    /usr/share/applications/play-rx.desktop /etc/security/limits.d/90-play-rx.conf
+  sudo rm -rf /opt/play-rx
+  sudo systemctl daemon-reload 2>/dev/null || true
+fi
+if systemctl is-active --quiet racevrx 2>/dev/null; then sudo systemctl stop racevrx; fi
+pkill -x racevrx 2>/dev/null && sleep 2   # the app, if it is open: the new version replaces it
 sudo mkdir -p "$DEST"
-sudo install -m 755 build/linux/play-rx "$DEST/play-rx"   # (the simulator stays in build/linux: it keeps its data next to itself)
+sudo install -m 755 build/linux/racevrx "$DEST/racevrx"   # (the simulator stays in build/linux: it keeps its data next to itself)
 sudo rm -rf "$DEST/web.new"
 sudo cp -r web "$DEST/web.new"
 sudo rm -rf "$DEST/web"
@@ -138,34 +149,34 @@ sudo install -m 644 NOTICE.txt "$DEST/NOTICE.txt" 2>/dev/null || true
 sudo install -m 644 LICENSE "$DEST/LICENSE" 2>/dev/null || true
 sudo install -m 755 linux/uninstall.sh "$DEST/uninstall.sh"
 if [ "$PI" = 0 ]; then
-  # the applications menu: "Play RX" (the window; without a desktop session it runs headless)
-  sudo install -m 644 linux/play-rx.desktop /usr/share/applications/play-rx.desktop
+  # the applications menu: "RaceVRX" (the window; without a desktop session it runs headless)
+  sudo install -m 644 linux/racevrx.desktop /usr/share/applications/racevrx.desktop
   command -v update-desktop-database >/dev/null 2>&1 && sudo update-desktop-database -q /usr/share/applications 2>/dev/null
 fi
 
 if [ "$SERVICE" = 1 ]; then
-  say "== 5/6 start at boot (systemd service play-rx, running as $ME)"
-  command -v systemctl >/dev/null 2>&1 || fail "systemd not found: run with --no-service and start $DEST/play-rx yourself"
-  sed "s/@USER@/$ME/" linux/play-rx.service.in | sudo tee /etc/systemd/system/play-rx.service >/dev/null
+  say "== 5/6 start at boot (systemd service racevrx, running as $ME)"
+  command -v systemctl >/dev/null 2>&1 || fail "systemd not found: run with --no-service and start $DEST/racevrx yourself"
+  sed "s/@USER@/$ME/" linux/racevrx.service.in | sudo tee /etc/systemd/system/racevrx.service >/dev/null
   sudo systemctl daemon-reload
-  sudo systemctl enable play-rx >>"$LOG" 2>&1
-  sudo systemctl restart play-rx || fail "starting the service (see: journalctl -u play-rx -n 50)"
+  sudo systemctl enable racevrx >>"$LOG" 2>&1
+  sudo systemctl restart racevrx || fail "starting the service (see: journalctl -u racevrx -n 50)"
   sleep 3
-  systemctl is-active --quiet play-rx || fail "the service stopped (see: journalctl -u play-rx -n 50)"
+  systemctl is-active --quiet racevrx || fail "the service stopped (see: journalctl -u racevrx -n 50)"
 else
   # no service; an earlier install's is switched off (the app and the service would both want the adapters)
-  if [ -f /etc/systemd/system/play-rx.service ]; then
-    sudo systemctl disable --now play-rx >>"$LOG" 2>&1 || true
-    say "== 5/6 the play-rx service from an earlier install: switched off (no start at boot)"
+  if [ -f /etc/systemd/system/racevrx.service ]; then
+    sudo systemctl disable --now racevrx >>"$LOG" 2>&1 || true
+    say "== 5/6 the racevrx service from an earlier install: switched off (no start at boot)"
   else
-    say "== 5/6 no service: Play RX runs when you start it"
+    say "== 5/6 no service: RaceVRX runs when you start it"
   fi
 fi
 
-say "== 6/6 done: Play RX $VERSION is installed"
+say "== 6/6 done: RaceVRX $VERSION is installed"
 say ""
 if [ "$PI" = 0 ] && [ "$SERVICE" = 0 ]; then
-  say "Start it from the applications menu: Play RX (or in a terminal: $DEST/play-rx)."
+  say "Start it from the applications menu: RaceVRX (or in a terminal: $DEST/racevrx)."
   [ "$WINDOW" = 0 ] && say "No window on this computer (WebKitGTK missing): open http://localhost:8090/ in a browser once it runs."
   say "Closing the window quits it. Other devices: http://<this-computer>:8090/ with Settings > Network on."
 else
@@ -180,14 +191,14 @@ say "Plug the adapters into USB 3 ports (blue), then add a feed per transmitter 
 say "If an adapter was plugged in before this install, unplug it and plug it back in once."
 if [ "$SERVICE" = 1 ]; then
   say ""
-  say "Useful:  journalctl -u play-rx -f        (its log)"
-  say "         sudo systemctl restart play-rx   sudo systemctl stop play-rx   sudo systemctl disable play-rx"
+  say "Useful:  journalctl -u racevrx -f        (its log)"
+  say "         sudo systemctl restart racevrx   sudo systemctl stop racevrx   sudo systemctl disable racevrx"
 fi
-say "Data and log: ~/.local/share/play-rx (log.txt)        Uninstall:  bash $DEST/uninstall.sh"
+say "Data and log: ~/.local/share/racevrx (log.txt)        Uninstall:  bash $DEST/uninstall.sh"
 if [ "$SIM" = 1 ]; then
   say ""
   say "Simulator (no adapters), from this folder ($SRC):"
   say "   mkdir -p rec && build/linux/gen_testsignal rec/sim_R1 --mhz 5658 --label R1"
-  [ "$SERVICE" = 1 ] && say "   sudo systemctl stop play-rx      (both use port 8090)"
-  say "   build/linux/play-rx-sim          then http://localhost:8090/  (Ctrl+C to stop)"
+  [ "$SERVICE" = 1 ] && say "   sudo systemctl stop racevrx      (both use port 8090)"
+  say "   build/linux/racevrx-sim          then http://localhost:8090/  (Ctrl+C to stop)"
 fi

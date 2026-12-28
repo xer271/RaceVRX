@@ -1,10 +1,10 @@
-# Play RX on Linux
+# RaceVRX on Linux
 
-On a **Linux PC with a desktop**, Play RX is an app like on Windows: its own window, **Play RX** in the applications
+On a **Linux PC with a desktop**, RaceVRX is an app like on Windows: its own window, **RaceVRX** in the applications
 menu, started when you want it. On a **Raspberry Pi** it runs **headless**: no window, a system service that starts
 at every boot, and you use it from a web browser on any computer, tablet or phone on the network
-(`http://<the-pi>:8090/`). One script, `linux/install.sh`, installs the packages it needs, builds Play RX and
-installs it to `/opt/play-rx`. (A PC can run it as the headless service too: `bash linux/install.sh --service`.)
+(`http://<the-pi>:8090/`). One script, `linux/install.sh`, installs the packages it needs, builds RaceVRX and
+installs it to `/opt/racevrx`. (A PC can run it as the headless service too: `bash linux/install.sh --service`.)
 
 Reckon on 10 minutes on a PC (20–30 on a Raspberry Pi) the first time.
 
@@ -20,10 +20,10 @@ Reckon on 10 minutes on a PC (20–30 on a Raspberry Pi) the first time.
 - **Raspberry Pi:** a **Pi 5** is recommended. A Pi 4 manages **one** adapter at best (its CPU is the limit),
   and it needs good cooling. Use the blue USB 3 ports.
 
-On Linux, Play RX has the Live view, HDZero, recording (new, not tested yet), OBS sources (Browser Source / MJPEG URLs), the
+On Linux, RaceVRX has the Live view, HDZero, recording (new, not tested yet), OBS sources (Browser Source / MJPEG URLs), the
 band scan and feed nodes.
 Low latency mode, FPV Trackside streams, webcams and USB capture cards are not available on Linux yet. A Linux
-box makes a good **feed node**: its adapters' pictures go over the network to Play RX on a Windows PC or Mac.
+box makes a good **feed node**: its adapters' pictures go over the network to RaceVRX on a Windows PC or Mac.
 
 ## 1. Open a terminal
 
@@ -37,17 +37,17 @@ Type or paste each command and press **Enter**. Run them as **your normal user**
 
 **Recommended: the release's source archive.** It already contains everything (kepyur, its submodules and the
 patches applied), so no git is needed. The second line looks up the newest version on the
-[Releases](https://github.com/scerstt/PlayRX/releases) page:
+[Releases](https://github.com/xer271/RaceVRX/releases) page:
 
 ```bash
 cd ~
-V=$(wget -qO- https://api.github.com/repos/scerstt/PlayRX/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p'); echo "Play RX $V"
-wget https://github.com/scerstt/PlayRX/releases/download/v$V/playrx-source-$V.tar.gz
-tar xzf playrx-source-$V.tar.gz
-cd playrx-source-$V
+V=$(wget -qO- https://api.github.com/repos/xer271/RaceVRX/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p'); echo "RaceVRX $V"
+wget https://github.com/xer271/RaceVRX/releases/download/v$V/racevrx-source-$V.tar.gz
+tar xzf racevrx-source-$V.tar.gz
+cd racevrx-source-$V
 ```
 
-(No `wget`? `sudo apt install wget`. If the second line prints no version, type it yourself, for example `V=0.9.3.65`. Or
+(No `wget`? `sudo apt install wget`. If the second line prints no version, type it yourself, for example `V=0.2.3`. Or
 download the file in a browser and unpack it from your Downloads folder.)
 
 **Or with git** (for developers):
@@ -55,8 +55,8 @@ download the file in a browser and unpack it from your Downloads folder.)
 ```bash
 sudo apt install git
 cd ~
-git clone --recursive https://github.com/scerstt/PlayRX.git
-cd PlayRX
+git clone --recursive https://github.com/xer271/RaceVRX.git
+cd RaceVRX
 (cd third_party/kepyur && git apply ../../patches/kepyur-00*.patch)
 (cd third_party/kepyur/third_party/wifi-sdr && git fetch -q origin && git checkout -q 9433c1f && git apply ../../../../patches/wifi-sdr-000*.patch)
 (cd third_party/kepyur/third_party/wifi-sdr/external/devourer && git apply ../../../../../../patches/devourer-000*.patch)
@@ -74,20 +74,20 @@ bash linux/install.sh
 It shows 6 steps, and everything also goes into `install.log` in that folder:
 
 1. **packages:** compiler, CMake, Ninja, pkg-config, libusb, libjpeg-turbo, xxd (and on a PC WebKitGTK, for the window);
-2. **the adapters:** a udev rule so Play RX can use them without root, and Linux's own RTL8812BU Wi-Fi drivers
+2. **the adapters:** a udev rule so RaceVRX can use them without root, and Linux's own RTL8812BU Wi-Fi drivers
    (`rtw88_8822bu`, `88x2bu`) blocked so they don't take the adapters (other Wi-Fi cards are not affected);
 3. **build;**
-4. **install** to `/opt/play-rx`;
-5. **a PC:** **Play RX** in the applications menu (a service from an earlier install is switched off); **a Raspberry
-   Pi:** the `play-rx` service, started now and at every boot, running as you;
+4. **install** to `/opt/racevrx`;
+5. **a PC:** **RaceVRX** in the applications menu (a service from an earlier install is switched off); **a Raspberry
+   Pi:** the `racevrx` service, started now and at every boot, running as you;
 6. the addresses to open.
 
 Options: `--service` runs it as the headless service on a PC too; `--no-service` installs a Pi without the service
-(start it yourself with `/opt/play-rx/play-rx`, stop it with Ctrl+C); `--sim` also builds the simulator (see [Trying it without adapters](#trying-it-without-adapters)).
+(start it yourself with `/opt/racevrx/racevrx`, stop it with Ctrl+C); `--sim` also builds the simulator (see [Trying it without adapters](#trying-it-without-adapters)).
 
 ## 4. Open it
 
-- A PC: **Play RX** in the applications menu (or `/opt/play-rx/play-rx` in a terminal). Closing the window quits it.
+- A PC: **RaceVRX** in the applications menu (or `/opt/racevrx/racevrx` in a terminal). Closing the window quits it.
 - In a browser on the same computer: **http://localhost:8090/**
 - From another computer, tablet or phone on the same network: **http://&lt;address&gt;:8090/**, using one of the
   addresses the script printed (e.g. `http://192.168.1.50:8090/`), or `http://<hostname>.local:8090/` where
@@ -101,18 +101,18 @@ Then open **Feeds** and add a feed per transmitter: its picture appears on **Liv
 > Anyone on your network can open it, so use it on a network you trust. In the app window, other devices reach it
 > only with Settings > Network on, as on Windows.
 
-Settings, feeds and adapter names are kept in `~/.local/share/play-rx`, with its log in `log.txt` there.
+Settings, feeds and adapter names are kept in `~/.local/share/racevrx`, with its log in `log.txt` there.
 
 ## Day to day
 
 The app (a PC): start it from the menu, close the window to quit. The service (a Pi, or `--service`):
 
 ```bash
-systemctl status play-rx            # running?
-journalctl -u play-rx -f            # its log, live (Ctrl+C to stop watching)
-sudo systemctl restart play-rx      # restart
-sudo systemctl stop play-rx         # stop until the next boot
-sudo systemctl disable --now play-rx   # stop and don't start at boot any more (enable --now: back on)
+systemctl status racevrx            # running?
+journalctl -u racevrx -f            # its log, live (Ctrl+C to stop watching)
+sudo systemctl restart racevrx      # restart
+sudo systemctl stop racevrx         # stop until the next boot
+sudo systemctl disable --now racevrx   # stop and don't start at boot any more (enable --now: back on)
 ```
 
 The **Log** page in the web UI shows the same log.
@@ -125,11 +125,11 @@ installs the new version and starts it again. Your settings stay. The old source
 ## Uninstalling
 
 ```bash
-bash /opt/play-rx/uninstall.sh
+bash /opt/racevrx/uninstall.sh
 ```
 
-It removes the service, `/opt/play-rx`, the udev rule and the driver block (unplug and replug an adapter, or
-restart, and it works as a Wi-Fi card again). Your settings stay in `~/.local/share/play-rx`; delete that folder
+It removes the service, `/opt/racevrx`, the udev rule and the driver block (unplug and replug an adapter, or
+restart, and it works as a Wi-Fi card again). Your settings stay in `~/.local/share/racevrx`; delete that folder
 too for a clean slate. The packages from step 1 stay installed (they are common development packages).
 
 ## Trying it without adapters
@@ -139,18 +139,18 @@ bash linux/install.sh --sim
 mkdir -p rec
 build/linux/gen_testsignal rec/sim_R1 --mhz 5658 --label R1
 build/linux/gen_testsignal rec/sim_R3 --mhz 5732 --label R3
-sudo systemctl stop play-rx         # the simulator uses the same port, 8090
-build/linux/play-rx-sim
+sudo systemctl stop racevrx         # the simulator uses the same port, 8090
+build/linux/racevrx-sim
 ```
 
 Run it from the source folder (it finds the test transmitters in `rec/`), open http://localhost:8090/ and add
-feeds on R1 and R3. Ctrl+C stops it; `sudo systemctl start play-rx` brings the real one back.
+feeds on R1 and R3. Ctrl+C stops it; `sudo systemctl start racevrx` brings the real one back.
 
 ## Troubleshooting
 
-First look at the log: `journalctl -u play-rx -n 100` (or the **Log** page). For install problems, the end of
+First look at the log: `journalctl -u racevrx -n 100` (or the **Log** page). For install problems, the end of
 `install.log` names the step that failed. When asking for help, attach `install.log` and the output of
-`journalctl -u play-rx -n 200`, and say which computer and Linux version you have (`cat /etc/os-release`).
+`journalctl -u racevrx -n 200`, and say which computer and Linux version you have (`cat /etc/os-release`).
 
 ### `INSTALL FAILED: apt-get update` / `apt-get install`
 Check the internet connection and that `sudo apt update` works on its own; fix what it complains about (a broken
@@ -168,13 +168,13 @@ On a 1–2 GB Pi, more swap helps: `sudo dphys-swapfile swapoff`, set `CONF_SWAP
 
 ### `BUILD FAILED`/`INSTALL FAILED: third_party/kepyur is missing`
 You downloaded GitHub's green **Code → Download ZIP** (or the automatic "Source code" archives). Those leave out
-kepyur. Use **`playrx-source-<version>.tar.gz`** from the release, or `git clone --recursive` (step 2).
+kepyur. Use **`racevrx-source-<version>.tar.gz`** from the release, or `git clone --recursive` (step 2).
 
 ### `INSTALL FAILED: the service stopped`
-`journalctl -u play-rx -n 50` says why. Common ones:
-- *address already in use* / port 8090: something else uses it (another Play RX, or the simulator):
+`journalctl -u racevrx -n 50` says why. Common ones:
+- *address already in use* / port 8090: something else uses it (another RaceVRX, or the simulator):
   `sudo ss -ltnp | grep 8090` shows what.
-- Start it by hand to see everything: `sudo systemctl stop play-rx; /opt/play-rx/play-rx` (Ctrl+C to stop).
+- Start it by hand to see everything: `sudo systemctl stop racevrx; /opt/racevrx/racevrx` (Ctrl+C to stop).
 
 ### No adapter listed
 1. Is it on the USB bus?
@@ -187,11 +187,11 @@ kepyur. Use **`playrx-source-<version>.tar.gz`** from the release, or `git clone
    lsmod | grep -iE "8822bu|88x2bu"
    ```
    If that lists a driver: `sudo modprobe -r rtw88_8822bu 88x2bu`, unplug and replug the adapter. The blacklist
-   file from the install (`/etc/modprobe.d/play-rx-blacklist.conf`) keeps it off after a restart. A driver
+   file from the install (`/etc/modprobe.d/racevrx-blacklist.conf`) keeps it off after a restart. A driver
    installed with DKMS under another name: `lsusb -t` shows `Driver=` for the adapter; add a
    `blacklist <that name>` line to the file.
 3. Permission ("LIBUSB_ERROR_ACCESS" in the log): the udev rule only applies to adapters plugged in after it was
-   installed: unplug and replug, or restart. Check it is there: `cat /etc/udev/rules.d/60-play-rx-rtl8812bu.rules`.
+   installed: unplug and replug, or restart. Check it is there: `cat /etc/udev/rules.d/60-racevrx-rtl8812bu.rules`.
 
 ### Black picture, or "no packet within timeout" in the log
 The adapter is at **USB 2**. Check:
@@ -210,7 +210,7 @@ supply). A Pi 5 or a PC does much better. A slower PC: **Settings → Receivers 
 ### The picture breaks up after about 30 seconds (a small Intel PC)
 Many small PCs and laptops let the processor boost for the first half minute or so, then hold it to a low
 long-term power limit: an Intel N100 mini PC drops from 15 W to 9 W, and its cores from ~3 GHz to ~1.4 GHz. Check
-while Play RX shows a picture:
+while RaceVRX shows a picture:
 ```bash
 grep MHz /proc/cpuinfo                                                     # the cores' speed now
 cat /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw            # long-term limit (µW): 9000000 = 9 W
@@ -223,7 +223,7 @@ system monitor). Until the next restart, to the short-term limit:
 cat /sys/class/powercap/intel-rapl:0/constraint_1_power_limit_uw | sudo tee /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw
 ```
 For good: in the PC's **BIOS / UEFI setup** (*PL1*, *Power Limit 1* or *Long Duration Power Limit*). Some firmware
-locks the limit: then the cores stay slow after the command, and only the BIOS can change it. Play RX doesn't
+locks the limit: then the cores stay slow after the command, and only the BIOS can change it. RaceVRX doesn't
 change this itself.
 
 ### Other computers can't open the page
@@ -231,12 +231,12 @@ change this itself.
 - A firewall: Ubuntu `sudo ufw allow 8090/tcp`; Fedora `sudo firewall-cmd --permanent --add-port=8090/tcp && sudo firewall-cmd --reload`.
 
 ### I want the adapter back as a Wi-Fi card
-Uninstall (above), or delete `/etc/modprobe.d/play-rx-blacklist.conf`, then replug the adapter or restart.
+Uninstall (above), or delete `/etc/modprobe.d/racevrx-blacklist.conf`, then replug the adapter or restart.
 
 ### Start again from scratch
 ```bash
-bash /opt/play-rx/uninstall.sh
-rm -rf ~/.local/share/play-rx
+bash /opt/racevrx/uninstall.sh
+rm -rf ~/.local/share/racevrx
 rm -rf build/linux
 bash linux/install.sh
 ```

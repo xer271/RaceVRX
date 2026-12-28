@@ -1,11 +1,11 @@
-// PlayLeagueCam.dll: eight virtual cameras ("Play RX Pilot 1" ... "Pilot 8") for Windows programs that take a
+// PlayLeagueCam.dll: eight virtual cameras ("RaceVRX Pilot 1" ... "Pilot 8") for Windows programs that take a
 // webcam / capture device through DirectShow: FPV Trackside (its DirectShow video framework), OBS (Video Capture
 // Device), ffmpeg -f dshow, ... Each camera is a DirectShow live source filter with one capture pin, 640 x 480
 // (4:3, square pixels), RGB32 or YUY2, 60 or 30 fps. Pictures come from the app through shared memory
 // (vcam_shared.h): no compression, no network, so next to no delay. While the app is not running, or the slot has
 // no pilot / no picture, the camera shows a "no video" card (so the program reading it never stalls).
 //
-// Registered per user (no admin): DllInstall(TRUE, L"Play RX") writes HKCU\Software\Classes (the app does it at
+// Registered per user (no admin): DllInstall(TRUE, L"RaceVRX") writes HKCU\Software\Classes (the app does it at
 // every start, so the path is always right); DllInstall(FALSE, ...) removes it.
 #include <windows.h>
 #include <dshow.h>
@@ -210,7 +210,7 @@ private:
   std::vector<uint8_t> _raw;
 };
 
-// "Play RX Pilot 3 · no video" (and the pilot's name), drawn once with GDI
+// "RaceVRX Pilot 3 · no video" (and the pilot's name), drawn once with GDI
 void draw_card(int slot, const std::wstring &product, const std::string &pilot, std::vector<uint8_t> &out) {
   constexpr int W = vcam::kOutW, H = vcam::kOutH;
   BITMAPINFO bi{};
@@ -262,7 +262,7 @@ void draw_card(int slot, const std::wstring &product, const std::string &pilot, 
   DeleteDC(dc);
 }
 
-std::wstring product_name() {  // what the cameras were registered as ("Play RX"), for the card
+std::wstring product_name() {  // what the cameras were registered as ("RaceVRX"), for the card
   wchar_t buf[128] = {};
   DWORD n = sizeof buf;
   if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Classes\\PlayLeagueCam", L"Product", RRF_RT_REG_SZ, nullptr, buf, &n) == ERROR_SUCCESS)

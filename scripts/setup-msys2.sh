@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time toolchain setup for building Play RX, run in an MSYS2 UCRT64 shell (https://www.msys2.org, or
+# One-time toolchain setup for building RaceVRX, run in an MSYS2 UCRT64 shell (https://www.msys2.org, or
 # winget install MSYS2.MSYS2): GCC, CMake, Ninja, pkg-config, libusb, webview (the WebView2 window), xxd (vim),
 # NSIS (the installer).
 #

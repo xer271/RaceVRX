@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.22)
-project(playrx C CXX)
+project(racevrx C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
-# Play RX builds on:
+# RaceVRX builds on:
 #   Windows  MSYS2 UCRT64 (README.md)                    RaceVRX.exe, RaceVRX_sim.exe, PlayLeagueCam.dll
-#   macOS    Apple silicon, Homebrew (docs/INSTALL-MAC.md) "Play RX.app" (mac/build.sh does all of it)
-#   Linux    Debian / Ubuntu / Raspberry Pi OS (docs/INSTALL-LINUX.md)   play-rx, headless (linux/install.sh)
+#   macOS    Apple silicon, Homebrew (docs/INSTALL-MAC.md) "RaceVRX.app" (mac/build.sh does all of it)
+#   Linux    Debian / Ubuntu / Raspberry Pi OS (docs/INSTALL-LINUX.md)   racevrx, headless (linux/install.sh)
 
 set(COMPAT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat)  # <sys/resource.h> for kepyur's radio on Windows
 
@@ -16,9 +16,9 @@ set(COMPAT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat)  # <sys/resource
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" ARX_VERSION)
 string(STRIP "${ARX_VERSION}" ARX_VERSION)
-# the Play RX release this is based on: the VERSION-PLAYRX file, raised when a newer Play RX is merged in
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION-PLAYRX")
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION-PLAYRX" ARX_BASE_VERSION)
+# the Play RX release this is based on: the VERSION-BASE file, raised when a newer Play RX is merged in
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION-BASE")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION-BASE" ARX_BASE_VERSION)
 string(STRIP "${ARX_BASE_VERSION}" ARX_BASE_VERSION)
 
 if(WIN32)
@@ -30,11 +30,11 @@ if(WIN32)
   if(EXISTS "${ARX_LIBUSB_DIR}/lib/pkgconfig/libusb-1.0.pc")
     set(ENV{PKG_CONFIG_PATH} "${ARX_LIBUSB_DIR}/lib/pkgconfig;$ENV{PKG_CONFIG_PATH}")
     set(ARX_LIBUSB_DLL "${ARX_LIBUSB_DIR}/bin/libusb-1.0.dll")
-    message(STATUS "Play RX: patched libusb from ${ARX_LIBUSB_DIR}")
+    message(STATUS "RaceVRX: patched libusb from ${ARX_LIBUSB_DIR}")
   else()
     get_filename_component(_mingw_bin_l "${CMAKE_CXX_COMPILER}" DIRECTORY)
     set(ARX_LIBUSB_DLL "${_mingw_bin_l}/libusb-1.0.dll")
-    message(WARNING "Play RX: patched libusb not found (run scripts/build-libusb.sh): 40 MS/s will not stream")
+    message(WARNING "RaceVRX: patched libusb not found (run scripts/build-libusb.sh): 40 MS/s will not stream")
   endif()
 endif()
 
@@ -98,7 +98,7 @@ if(WIN32)
   endforeach()
 endif()
 
-# test signals for the simulated build (PlayRX_sim): rec/sim_*.cs16
+# test signals for the simulated build (RaceVRX_sim): rec/sim_*.cs16
 add_executable(gen_testsignal tools/gen_testsignal.cpp)
 target_compile_options(gen_testsignal PRIVATE -O2 -Wall)
 # does System Auto tell HDZero and analog apart (src/radio/which.h): test_which [ANALOG.cs16 ...]
@@ -110,8 +110,8 @@ if(NOT TARGET wsdrcore)
   message(FATAL_ERROR "wsdrcore missing: git submodule update --init --recursive, then apply patches/ (README.md)")
 endif()
 
-#   PlayRX      the app: real adapters
-#   PlayRX_sim  the same with virtual adapters and transmitters (src/sim), for trying it without hardware
+#   RaceVRX      the app: real adapters
+#   RaceVRX_sim  the same with virtual adapters and transmitters (src/sim), for trying it without hardware
 set(SIM_SOURCES src/sim/sim_receiver.cpp src/sim/sim_adapters.cpp)
 
 # fuse.cpp is sums over samples: -ffast-math lets the compiler do several at once
@@ -129,12 +129,9 @@ if(WIN32)
   set(APP_LIBS kepyur_dsp hdz_dsp fpvd wsdrcore user32 shell32 ws2_32 windowscodecs ole32 oleaut32 advapi32 shlwapi version bcrypt winmm
                mf mfplat mfreadwrite mfuuid uuid strmiids d3d11 dxgi setupapi cfgmgr32 powrprof)
 
-  add_executable(PlayRX WIN32 ${APP_COMMON} src/radio/adapters.cpp)
-  add_executable(PlayRX_sim WIN32 ${APP_COMMON} ${SIM_SOURCES})
-  target_compile_definitions(PlayRX_sim PRIVATE ANALOGRX_SIM)
-  # the targets keep Play RX's names (less to merge when a newer Play RX comes in); the programs are RaceVRX's
-  set_target_properties(PlayRX PROPERTIES OUTPUT_NAME RaceVRX)
-  set_target_properties(PlayRX_sim PROPERTIES OUTPUT_NAME RaceVRX_sim)
+  add_executable(RaceVRX WIN32 ${APP_COMMON} src/radio/adapters.cpp)
+  add_executable(RaceVRX_sim WIN32 ${APP_COMMON} ${SIM_SOURCES})
+  target_compile_definitions(RaceVRX_sim PRIVATE ANALOGRX_SIM)
   set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS "ARX_VERSION=\"${ARX_VERSION}\";ARX_BASE_VERSION=\"${ARX_BASE_VERSION}\"")
 
   # the icon (assets/make-icon.ps1) and the version in the exe's Properties
@@ -145,11 +142,11 @@ if(WIN32)
   set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/app.rc" PROPERTIES OBJECT_DEPENDS "${ARX_ICON}")
   # on its own: it needs none of the apps' include folders
   add_library(app_rc OBJECT "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
-  target_sources(PlayRX PRIVATE $<TARGET_OBJECTS:app_rc>)
-  target_sources(PlayRX_sim PRIVATE $<TARGET_OBJECTS:app_rc>)
+  target_sources(RaceVRX PRIVATE $<TARGET_OBJECTS:app_rc>)
+  target_sources(RaceVRX_sim PRIVATE $<TARGET_OBJECTS:app_rc>)
 
   get_filename_component(_mingw_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-  foreach(t PlayRX PlayRX_sim)
+  foreach(t RaceVRX RaceVRX_sim)
     target_compile_definitions(${t} PRIVATE ARX_EDITION_RX)
     target_include_directories(${t} BEFORE PRIVATE ${COMPAT_DIR} ${APP_INCLUDES})
     target_link_libraries(${t} PRIVATE ${APP_LIBS})
@@ -181,12 +178,12 @@ elseif(APPLE)
                  src/stream/live_encoder_mac.mm src/capture/capture_stub.cpp src/capture/net_feed.cpp)
   set(MAC_INCLUDES src/capture src/stream src/platform src/app src/radio src/feeds src/sim src/timing src/dvr third_party/webview)
   string(REGEX MATCH "^[0-9]+[.][0-9]+[.][0-9]+" ARX_VERSION_SHORT "${ARX_VERSION}")
-  set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS ARX_VERSION="${ARX_VERSION}")
+  set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS "ARX_VERSION=\"${ARX_VERSION}\";ARX_BASE_VERSION=\"${ARX_BASE_VERSION}\"")
   set_source_files_properties(src/app/mac_window.mm src/dvr/h264_file_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
   # target | app name | bundle id suffix | sources | definitions
-  set(_mac_apps "PlayRX|Play RX|playrx|src/radio/adapters.cpp|ARX_EDITION_RX"
-                "PlayRX_sim|Play RX Sim|playrx.sim|src/sim/sim_receiver.cpp,src/sim/sim_adapters.cpp|ARX_EDITION_RX,ANALOGRX_SIM")
+  set(_mac_apps "RaceVRX|RaceVRX|racevrx|src/radio/adapters.cpp|ARX_EDITION_RX"
+                "RaceVRX_sim|RaceVRX Sim|racevrx.sim|src/sim/sim_receiver.cpp,src/sim/sim_adapters.cpp|ARX_EDITION_RX,ANALOGRX_SIM")
   foreach(_app ${_mac_apps})
     string(REPLACE "|" ";" _f "${_app}")
     list(GET _f 0 t)
@@ -207,7 +204,7 @@ elseif(APPLE)
       OUTPUT_NAME "${product}"
       MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/mac/Info.plist.in
       MACOSX_BUNDLE_BUNDLE_NAME "${product}"
-      MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.playrx.${idsuffix}"
+      MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.racevrx.${idsuffix}"
       MACOSX_BUNDLE_SHORT_VERSION_STRING "${ARX_VERSION_SHORT}"  # macOS wants x.y.z here; the build number is in the bundle version
       MACOSX_BUNDLE_BUNDLE_VERSION "${ARX_VERSION}")
     # the web UI inside the app: Contents/Resources/web
@@ -238,13 +235,13 @@ else()
   set(LINUX_COMMON src/app/main.cpp src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/which.cpp src/radio/hdz_repair.cpp src/radio/hdz_osd.cpp src/platform/perf.cpp src/radio/combine.cpp src/radio/fuse.cpp src/feeds/feed_server.cpp
                    src/dvr/dvr.cpp src/dvr/h264_file_linux.cpp
                    src/timing/timing.cpp src/stream/live_out.cpp src/capture/capture_stub.cpp src/capture/net_feed.cpp)
-  set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS ARX_VERSION="${ARX_VERSION}")
-  add_executable(PlayRX ${LINUX_COMMON} src/radio/adapters.cpp)
-  add_executable(PlayRX_sim ${LINUX_COMMON} ${SIM_SOURCES})
-  target_compile_definitions(PlayRX_sim PRIVATE ANALOGRX_SIM)
-  set_target_properties(PlayRX PROPERTIES OUTPUT_NAME play-rx)
-  set_target_properties(PlayRX_sim PROPERTIES OUTPUT_NAME play-rx-sim)
-  foreach(t PlayRX PlayRX_sim)
+  set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS "ARX_VERSION=\"${ARX_VERSION}\";ARX_BASE_VERSION=\"${ARX_BASE_VERSION}\"")
+  add_executable(RaceVRX ${LINUX_COMMON} src/radio/adapters.cpp)
+  add_executable(RaceVRX_sim ${LINUX_COMMON} ${SIM_SOURCES})
+  target_compile_definitions(RaceVRX_sim PRIVATE ANALOGRX_SIM)
+  set_target_properties(RaceVRX PROPERTIES OUTPUT_NAME racevrx)
+  set_target_properties(RaceVRX_sim PROPERTIES OUTPUT_NAME racevrx-sim)
+  foreach(t RaceVRX RaceVRX_sim)
     target_compile_definitions(${t} PRIVATE ARX_EDITION_RX)
     target_include_directories(${t} BEFORE PRIVATE src/capture src/stream src/platform src/app src/radio src/feeds src/sim src/timing src/dvr)
     target_link_libraries(${t} PRIVATE kepyur_dsp hdz_dsp fpvd wsdrcore PkgConfig::TURBOJPEG Threads::Threads)
