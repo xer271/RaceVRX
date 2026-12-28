@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 import urllib.request
 
 NAME_BYTES = 40  # RaceVRX cuts a name here (clean_name in src/app/main.cpp)
@@ -38,6 +39,27 @@ class RaceVrx:
 
     def update(self, slot, changes):
         self._call(f"/api/pilots/{slot}", changes)
+
+    # ---- the Replay page (RaceVRX 0.3.0 and newer; older ones answer 404)
+    def recording(self, on):
+        """Record from now on, or stop. To be repeated within 20 s: RaceVRX stops by itself when it hears nothing."""
+        self._call("/api/replay/recording", {"on": on})
+
+    def races(self):
+        """The races it has: {id: rev}."""
+        return self._call("/api/replay/index")["races"]
+
+    def send_race(self, race_id, race):
+        self._call(f"/api/replay/races/{race_id}", race)
+
+    def remove_race(self, race_id):
+        self._call(f"/api/replay/races/{race_id}/remove", {})
+
+    def clock(self):
+        """(our time before asking, its time, our time after), in ms."""
+        before = time.time() * 1000
+        theirs = self._call("/api/replay/clock")["now_ms"]
+        return before, theirs, time.time() * 1000
 
 
 def clean_name(name):

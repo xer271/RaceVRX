@@ -1,9 +1,10 @@
 # RaceVRX Sync: RaceVRX follows RotorHazard
 
 A RotorHazard plugin. When a heat is loaded in RotorHazard, the feeds in RaceVRX take over its pilot names and
-channels. RotorHazard is in charge: seat 1 is feed 1, seat 2 is feed 2, and so on.
+channels. RotorHazard is in charge: seat 1 is feed 1, seat 2 is feed 2, and so on. RaceVRX also records every race, and its
+Replay page shows the saved heats with their lap times and video.
 
-Needs RotorHazard 4.5 or newer. Nothing to change in RaceVRX.
+Needs RotorHazard 4.5 or newer, and RaceVRX 0.3.0 or newer for replay. Nothing to change in RaceVRX.
 
 ## Install
 
@@ -28,8 +29,18 @@ can then control it.
 - **HDZero is Raceband only** in RaceVRX. On another channel the feed goes to the nearest Raceband one, and the panel
   says so.
 
+## Replay
+
+- **Recording** starts when a race is staged and ends 3 seconds after it is stopped. If RotorHazard goes away in the middle,
+  RaceVRX stops within 20 seconds. Stop on RaceVRX's Live page ends it for that race.
+- **Lap times** are sent when a race is saved, and again when laps are corrected or a pilot or heat is renamed. Discarded
+  races are not sent.
+- **Two computers:** the plugin measures how far their clocks are apart, so the laps still match the video.
+- **Clearing all races or the database** in RotorHazard leaves them in RaceVRX. Deleting one race removes it there too.
+- **Off:** untick **Replay** in the plugin's panel.
+
 ## Development
 
-`python3 test_follow.py` in this folder tests `follow.py`, which holds the rules and does not need RotorHazard.
+`python3 test_follow.py` in this folder tests `follow.py` and `races.py`, which hold the rules and do not need RotorHazard.
 `git archive -o racevrx.zip HEAD:rotorhazard racevrx` from the top of the repository makes the zip.
 The name people see is `TITLE` in `racevrx/__init__.py` and `name` in `racevrx/manifest.json`.

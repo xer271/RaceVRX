@@ -70,6 +70,7 @@ bool g_headless = true;
 #include "receiver.h"  // wsdr::kPid8812bu
 #include "usbmode.h"   // wsdr::request_usb3
 #include "dvr.h"
+#include "races.h"
 #include "live_out.h"
 #ifdef _WIN32
 #include "vcam_writer.h"
@@ -415,6 +416,13 @@ const bool g_signals_blocked = [] {
 #endif
 arx::FeedServer g_feeds;
 arx::Dvr g_dvr;
+arx::Races g_races;  // the Replay page's
+// Recording for the length of a race, asked for by the RaceVRX Sync plugin. It asks again every few seconds: when it stops
+// (RotorHazard was closed), so does the recording. The Record button is a separate wish (g_settings.dvr_on).
+std::atomic<int64_t> g_race_until_ms{0};
+std::atomic<bool> g_race_on{false};    // recording for a race now (set on the engine thread)
+bool g_race_declined = false;          // (engine thread) someone pressed Stop during this race
+bool recording() { return g_settings.dvr_on || g_race_on; }
 arx::LiveOut g_live;  // FPV Trackside / RTMP: every pilot's video as a stream
 #ifdef _WIN32
 arx::VCamWriter g_vcam;  // virtual cameras: every pilot as its own video device ("Play League Pilot 1" ...)
@@ -916,6 +924,7 @@ std::string settings_json() {
 
 void publish_info(int n);
 void dvr_apply();
+void race_recording_tick();
 void node_apply();
 std::string clean_name(std::string s);
 void live_apply();
@@ -1082,7 +1091,10 @@ void apply_settings(const std::string &body) {
   if (jhas(body, "dvr_on") || jhas(body, "dvr_dir") || jhas(body, "dvr_max_gb") || jhas(body, "dvr_quality") || jhas(body, "dvr_mbps") || jhas(body, "dvr_nosignal") || jhas(body, "dvr_hold_s")) {
     if (jhas(body, "dvr_quality") && dvr_quality_ok(jstr(body, "dvr_quality"))) s.dvr_quality = jstr(body, "dvr_quality");
     if (jhas(body, "dvr_mbps")) s.dvr_mbps = std::clamp(jnum(body, "dvr_mbps"), 1.0, 50.0);
-    if (jhas(body, "dvr_on")) s.dvr_on = jbool(body, "dvr_on");
+    if (jhas(body, "dvr_on")) {
+      s.dvr_on = jbool(body, "dvr_on");
+      if (!s.dvr_on && g_race_on) g_race_on = false, g_race_declined = true;
+    }
     if (jhas(body, "dvr_hold_s") && dvr_hold_ok(static_cast<int>(jnum(body, "dvr_hold_s")))) s.dvr_hold_s = static_cast<int>(jnum(body, "dvr_hold_s"));
     if (jhas(body, "dvr_nosignal")) s.dvr_nosignal = jbool(body, "dvr_nosignal");
     if (jhas(body, "dvr_dir")) s.dvr_dir = line(jstr(body, "dvr_dir"));
@@ -2189,6 +2201,7 @@ void auto_system_tick() {
   }
 }
 void poll_status() {
+  race_recording_tick();
   node_tick();
   analyser_tick();
   timing_regroup();
@@ -2217,7 +2230,7 @@ void poll_status() {
   }
   wsdr::set_usb3_recovery(g_settings.usb3_recovery);  // read by each receiver at its next stream start
   g_static_show = g_settings.show_static;
-  g_static_rec = (g_settings.dvr_nosignal || g_settings.dvr_hold_s > 0) && g_settings.dvr_on && !g_settings.node_mode;
+  g_static_rec = (g_settings.dvr_nosignal || g_settings.dvr_hold_s > 0) && recording() && !g_settings.node_mode;
   for (int i = 1; i <= kMaxSlots; i++) {
     Slot *s = g_app.slots[i].get();
     if (!s) g_dvr.set_fill(i, false);
@@ -2916,10 +2929,20 @@ void live_apply() {
 void dvr_apply() {
   const double mbps = dvr_quality_mbps(g_settings.dvr_quality);  // 0 = custom
   g_dvr.set_hold(g_settings.dvr_hold_s);
-  g_dvr.configure(dvr_folder(), g_settings.dvr_max_gb, g_settings.dvr_on && !g_settings.node_mode,  // a feed node records nothing (the race PC does)
+  g_dvr.configure(dvr_folder(), g_settings.dvr_max_gb, recording() && !g_settings.node_mode,  // a feed node records nothing (the race PC does)
                   mbps > 0 ? mbps : g_settings.dvr_mbps, mbps > 0);
-  KP_LOGI("dvr: %s, %s, limit %.0f GB, %s %.1f Mbit/s", g_settings.dvr_on ? "recording" : "off", narrow(dvr_folder().wstring()).c_str(), g_settings.dvr_max_gb,
+  KP_LOGI("dvr: %s, %s, limit %.0f GB, %s %.1f Mbit/s", g_settings.dvr_on ? "recording" : g_race_on ? "recording" : "off", narrow(dvr_folder().wstring()).c_str(), g_settings.dvr_max_gb,
           g_settings.dvr_quality.c_str(), mbps > 0 ? mbps : g_settings.dvr_mbps);
+}
+// A race's recordings start and end with it: they are finished files right after it, and none is split in the middle
+// of a race shorter than a segment
+void race_recording_tick() {
+  const bool want = now_ms() < g_race_until_ms && !g_settings.node_mode;
+  if (!want) g_race_declined = false;
+  if (want == g_race_on || (want && g_race_declined)) return;
+  g_race_on = want;
+  if (g_settings.dvr_on) g_dvr.cut();
+  else dvr_apply();
 }
 // Pick a folder (the Windows folder dialog, on a thread of its own: COM single-threaded there)
 #ifndef _WIN32
@@ -3004,6 +3027,59 @@ bool dvr_api(bool get, bool post, const std::string &path, const std::string &qu
   return true;
 }
 
+// ---- the Replay page and the RotorHazard plugin that feeds it
+constexpr const char *kVideoPath = "/replay/video/";
+int64_t epoch_ms() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+bool replay_api(bool get, bool post, const std::string &path, const std::string &body, std::string &status, std::string &out) {
+  static const std::string kRaces = "/api/replay/races";
+  out = "{\"ok\":true}";
+  if (get && path == "/api/replay/clock") {  // for the plugin: RotorHazard often runs on another computer, with another time
+    out = "{\"now_ms\":" + std::to_string(epoch_ms()) + "}";
+    return true;
+  }
+  if (post && path == "/api/replay/recording") {
+    const int64_t now = now_ms();
+    if (jbool(body, "on")) g_race_until_ms = now + 20000;
+    else g_race_until_ms = std::min<int64_t>(g_race_until_ms, now + 3000);  // the last gate on video, and a little after
+    return true;
+  }
+  if (get && path == "/api/replay/index") {  // which races are here, and in which state (rev: the plugin's own mark)
+    std::string l;
+    for (const auto &[id, json] : g_races.all()) l += (l.empty() ? "" : ",") + q(id) + ":" + q(jstr(json, "rev"));
+    out = "{\"races\":{" + l + "}}";
+    return true;
+  }
+  if (get && path == kRaces) {  // each race as text: a damaged file can't spoil the others
+    std::string l, v;
+    for (const auto &[id, json] : g_races.all()) l += (l.empty() ? "" : ",") + q(json);
+    for (const auto &s : g_dvr.segments(0, 0))
+      v += (v.empty() ? "" : ",") + std::string("{\"slot\":") + std::to_string(s.slot) + ",\"pilot\":" + q(s.pilot) + ",\"channel\":" + q(s.channel) +
+           ",\"start_ms\":" + std::to_string(s.start_ms) + ",\"end_ms\":" + std::to_string(s.end_ms) + ",\"url\":" + q(kVideoPath + s.rel) + "}";
+    out = "{\"races\":[" + l + "],\"videos\":[" + v + "]}";
+    return true;
+  }
+  if (post && path.compare(0, kRaces.size() + 1, kRaces + "/") == 0) {
+    std::string id = path.substr(kRaces.size() + 1);
+    const size_t sl = id.find('/');
+    const bool rm = sl != std::string::npos && id.substr(sl) == "/remove";
+    if (rm) id.resize(sl);
+    if (!arx::Races::id_ok(id)) {
+      status = "400 Bad Request";
+      out = "{\"error\":\"not a race id\"}";
+    } else if (!(rm ? (g_races.remove(id), true) : g_races.put(id, body))) {
+      status = "500 Internal Server Error";
+      out = "{\"error\":\"could not save the race\"}";
+    } else {
+      g_feeds.publish("{\"type\":\"replay\"}");  // an open Replay page reads the list again
+    }
+    return true;
+  }
+  status = "404 Not Found";
+  out = "{\"error\":\"Unknown\"}";
+  return true;
+}
 
 bool api(const std::string &method, const std::string &full, const std::string &body, std::string &status,
          std::string &type, std::string &out) {
@@ -3032,6 +3108,7 @@ bool api(const std::string &method, const std::string &full, const std::string &
   [[maybe_unused]] auto starts = [&](const char *p) { return path.compare(0, std::strlen(p), p) == 0; };
 
   // ---- pages and design system (web\)
+  if (starts("/api/replay/")) return replay_api(get, post, path, body, status, out);
   if (starts("/api/dvr")) return dvr_api(get, post, path, query, body, status, out);
   if (get && (path == "/" || path == "/index.html")) return serve_file("index.html", type, out);
   if (get && slot_of("/pilot/")) return serve_file("pilot.html", type, out);  // OBS: one pilot's video
@@ -3595,7 +3672,12 @@ int main(int argc_in, char **argv_in) {
 
   dvr_apply();
   live_apply();
+  g_races.open(data_dir() / "races");
   g_feeds.set_handler(api);
+  g_feeds.set_files([](const std::string &path) {
+    const size_t n = std::strlen(kVideoPath);
+    return path.compare(0, n, kVideoPath) == 0 ? g_dvr.file(path.substr(n)) : std::filesystem::path();
+  });
   g_feeds.set_broadcast(g_settings.obs_sources);
   g_feeds.set_sharp(g_settings.sharp_feeds);
   // feed node: each slot's gate levels and status for a race PC streaming it (/node/stream/N)

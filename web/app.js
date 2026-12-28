@@ -2,6 +2,7 @@
 import {$, $$, esc, get, post, toast, ask, copy, fit, cssVar, every, video, multiSelect, events} from './arx.js';
 import {logFor, cmpVer, verName} from './changelog.js';
 import {view as analyserView} from './analyser.js';
+import {view as replayView} from './replay.js';
 import {showDriverSteps, simpleSteps, driverFiles, copyText} from './driver.js';
 
 // ---------------------------------------------------------------- shared state
@@ -758,6 +759,7 @@ views.pilots = el => {
 function setHtml(box, html) { if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; } }
 
 // ---- Adapters & scan
+views.replay = (el, arg) => replayView(el, arg);
 views.analyser = el => analyserView(el, {S, onState, usedSlots, isRx, adapterName});
 
 views.adapters = (el, sub) => {
@@ -1066,7 +1068,7 @@ views.settings = (el, arg) => {
       <div class="card-b" style="padding-top:0;padding-bottom:0">
       <div class="setting"><div><div class="setting-t">Record every ${isRx() ? 'feed' : 'pilot'}</div>
         <div class="setting-d">${isRx() ? 'While this is on, every feed is recorded' : "Every slot's video is recorded all the time"} as H.264 MP4 (plays in any video player), in 5-minute files, one
-        folder per day. ${isRx() ? 'It is off each time RaceVRX starts.' : "The Replay page plays it back against each race's laps."} Live video never waits on it. The
+        folder per day. ${isRx() ? 'It is off each time RaceVRX starts. Races are recorded either way when the RaceVRX Sync plugin in RotorHazard has Replay on.' : "The Replay page plays it back against each race's laps."} Live video never waits on it. The
         <b>Record</b> button on the Live page is this same switch.</div>
         <div class="setting-d" id="dvr-now"></div></div>
         <input type="checkbox" class="switch" data-s="dvr_on"></div>

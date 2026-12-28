@@ -201,6 +201,12 @@ fs::path Dvr::dir() {
   return _dir;
 }
 
+fs::path Dvr::file(const std::string &rel) {
+  std::lock_guard<std::mutex> l(_m);
+  const bool known = std::any_of(_segs.begin(), _segs.end(), [&](const Segment &s) { return s.rel == rel; });
+  return known ? _dir / fs::path(widen(rel)) : fs::path();
+}
+
 void Dvr::frame(int slot, const uint8_t *bgrx, int w, int h, Kind kind) {
   if (slot < 1 || slot > kSlots || _stop) return;
   Rec &r = *_rec[slot];

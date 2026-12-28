@@ -1141,13 +1141,6 @@ html.fd-light { color-scheme: light; }
 .ed-top .state { flex: none; min-width: 0 !important; white-space: nowrap; }
 .ed-top .url { flex-shrink: 6; }  /* the address text gives way first, the layout's name and picker last */
 
-/* Replay's race list: the heat's name and its tag on one line (a long name ends in …, the tag sits at the right),
-   so every row is the same height */
-.rp-race > .row { flex-wrap: nowrap; width: 100%; }
-.rp-race > .row > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rp-race > .row > .pill { flex: none; margin-left: auto; }
-.rp-race > .faint, .rp-race > .rp-pilots { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
 /* the phone's gate settings: every row is its name | one control filling the rest, so the controls share a left
    and a right edge; segmented buttons share their width, number boxes fill with the unit after them */
 .fd-gr { display: grid; grid-template-columns: 96px minmax(0, 1fr); flex-wrap: nowrap; }
@@ -1164,58 +1157,60 @@ html.fd-light { color-scheme: light; }
 .sl-f .row .btn { height: 30px; min-width: 64px; justify-content: center; }
 @media (max-width: 1100px) { .sl-card.rx .sl-body { grid-template-columns: 1fr; } .sl-card.rx .sl-radio + .sl-sec { border-top: 1px solid var(--border); } }
 
-/* Replay for the race director: one big main feed with the other pilots as thumbnails down its right side (click
-   one to watch it big), the controls and timeline right under it; the race list folds away; Full screen takes the
-   player (picture, controls, timeline) to the whole screen */
-.rp-layout.fold { grid-template-columns: minmax(0, 1fr); }
-.rp-layout.fold > .rp-list { display: none; }
-.rp-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.rp-viewbar .seg button small { color: var(--text-3); font-weight: 700; margin-right: 2px; }
-.rp-viewbar .btn { margin-left: auto; height: 32px; }
-.rp-player { display: flex; flex-direction: column; gap: var(--s3); }
-.rp-stage { --rp-h: max(360px, calc(100vh - 330px)); display: grid; grid-template-columns: min(calc(100% - 188px), calc(var(--rp-h) * 4 / 3)) 180px; gap: var(--s2); align-items: start; }
-.rp-stage.solo { grid-template-columns: min(100%, calc(var(--rp-h) * 4 / 3)); }
-.rp-big .rp-vid { width: 100%; }
-.rp-big .rp-cap b { font-size: var(--fs-lg); }
-.rp-thumbs { display: flex; flex-direction: column; gap: var(--s2); max-height: calc(min(100vw, var(--rp-h) * 4 / 3) * 3 / 4); overflow-y: auto; }
-.rp-thumbs .rp-vid { flex: none; }
-.rp-thumbs .rp-cap { padding: 4px 6px; gap: 4px; font-size: var(--fs-xs); }
-.rp-thumbs .rp-nofeed { font-size: var(--fs-xs); text-align: center; padding: 0 6px; }
-.rp-thumbs .rp-vid:hover::before { content: ""; position: absolute; inset: 0; border: 2px solid var(--text-3); border-radius: inherit; z-index: 2; pointer-events: none; }
-@media (max-width: 1100px) {
-  .rp-stage { grid-template-columns: minmax(0, 1fr); }
-  .rp-thumbs { flex-direction: row; max-height: none; overflow-x: auto; }
-  .rp-thumbs .rp-vid { width: 150px; }
-}
-/* the thumbnails take all the room right of the main feed (one column, or more on a wide screen), so the player's
-   right edge is the card's, like the controls and timeline under it */
-.rp-stage { grid-template-columns: min(calc(100% - 188px), calc(var(--rp-h) * 4 / 3)) minmax(180px, 1fr); }
-.rp-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-content: start; max-height: calc(var(--rp-h)); }
-@media (max-width: 1100px) { .rp-stage { grid-template-columns: minmax(0, 1fr); } .rp-thumbs { display: flex; } }
-.rp-viewbar .seg { max-width: 100%; overflow-x: auto; }
-.rp-viewbar .seg button { white-space: nowrap; flex: none; }
-.rp-viewbar .seg { scrollbar-width: none; }
-
-/* Replay full screen: the player over the whole window (the window itself borderless full screen); its height is
-   measured (fitPlayer), so the picture, controls and timeline always fit */
-.rp-player.fs { position: fixed; inset: 0; z-index: 50; background: var(--bg); padding: var(--s3); gap: var(--s2); overflow: hidden; }
-.rp-player.fs .rp-stage { grid-template-columns: min(calc(100% - 228px), calc(var(--rp-h) * 4 / 3)) minmax(220px, 1fr); }
-.rp-player.fs .rp-stage.solo { grid-template-columns: min(100%, calc(var(--rp-h) * 4 / 3)); justify-content: center; }
-.rp-player.fs .rp-thumbs { max-height: var(--rp-h); }
-.rp-fsx { display: none; }
-.rp-player.fs .rp-fsx { display: inline-flex; }
-body.rp-fs { overflow: hidden; }
-/* the main feed on the page: about 40% of the window's height (a quarter of the area it had), never so tall that
-   the controls and timeline drop below the window; Full screen is the big view */
-.rp-stage { --rp-h: max(260px, min(40vh, calc(100vh - 460px))); }
-.rp-thumbs { grid-template-columns: repeat(auto-fill, minmax(150px, 200px)); }  /* thumbnails stay thumbnails: never wider than 200 px */
-
-/* the pilot in the big player keeps their place among the thumbnails: a dark tile saying so */
-.rp-thumbs .rp-held { cursor: default; background: #000; box-shadow: inset 0 0 0 2px var(--accent); }
-.rp-thumbs .rp-held .rp-cap { background: none; }
-.rp-heldt { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--fs-xs); font-weight: 600; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; }
-.rp-thumbs .rp-held { box-shadow: inset 0 0 0 2px var(--border-strong); }  /* not gold: gold means "on the OBS replay" */
-.rp-heldt { color: var(--text-2); }
+/* ---------- Replay: the races on the left; the videos, controls, timeline and laps of one on the right ---------- */
+.rp-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.rp-list { overflow: hidden; }
+.rp-find { padding: var(--s3); border-bottom: 1px solid var(--border); }
+.rp-find .input { width: 100%; }
+#rp-races { max-height: calc(100vh - 200px); overflow-y: auto; }
+.rp-day { padding: var(--s3) var(--s3) var(--s1); font-size: var(--fs-xs); color: var(--text-3); font-weight: 600; }
+.rp-race { display: block; width: 100%; padding: var(--s2) var(--s3); border: 0; border-left: 3px solid transparent; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.rp-race:hover { background: var(--surface-2); }
+.rp-race.on { background: var(--accent-soft); border-left-color: var(--accent); }
+.rp-l1 { display: flex; align-items: center; gap: var(--s2); }
+.rp-l1 > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-l1 > .faint { flex: none; font-size: var(--fs-xs); }
+.rp-l1 > .pill { flex: none; margin-left: auto; }
+.rp-l2 { display: block; font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-player { padding: var(--s3); display: flex; flex-direction: column; gap: var(--s3); outline: none; }
+.rp-title { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-lg); }
+.rp-title .faint { font-size: var(--fs-sm); }
+/* one big, the others beside it; the tiles stay where they are in the page (a moved video starts over) */
+.rp-stage { --h: clamp(240px, calc(100vh - 430px), 900px); display: grid; gap: var(--s2); height: var(--h); grid-template-columns: minmax(0, 1fr) repeat(var(--across), min(calc(36% / (var(--across) + .4)), calc((var(--h) - (var(--n) - 1) * 8px) / var(--n) * 4 / 3))); grid-auto-flow: column; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
+.rp-stage:not(.grid) .rp-vid.big { grid-column: 1; grid-row: 1 / -1; }
+.rp-stage.solo { grid-template-columns: minmax(0, 1fr); }
+.rp-stage.grid { grid-auto-flow: row; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
+.rp-vid { position: relative; min-height: 0; background: #000; border-radius: var(--r-sm); overflow: hidden; cursor: pointer; }
+.rp-vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.rp-vid.none video { visibility: hidden; }
+.rp-none { display: none; position: absolute; inset: 0; place-items: center; color: var(--text-3); font-size: var(--fs-sm); }
+.rp-vid.none .rp-none { display: grid; }
+.rp-cap { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); display: flex; gap: var(--s2); padding: 3px 8px; border-left: 3px solid var(--c); border-radius: 3px; background: var(--overlay); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; }
+.rp-cap i { font-style: normal; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.rp-stage:not(.grid) .big .rp-cap { font-size: var(--fs-lg); }
+.rp-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.rp-ctl .seg button { height: 26px; }
+.rp-time { min-width: 72px; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-line { position: relative; cursor: pointer; touch-action: none; user-select: none; }
+.rp-lane { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; height: 20px; }
+.rp-who { font-size: var(--fs-xs); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: var(--s2); }
+.rp-track { position: relative; height: 14px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.rp-clip { position: absolute; top: 0; bottom: 0; background: var(--c); opacity: .22; }
+.rp-gate { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--c); }
+.rp-over { position: absolute; top: 0; bottom: 0; left: 110px; right: 0; pointer-events: none; }
+.rp-zero, .rp-head { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--text-3); }
+.rp-head { width: 2px; margin-left: -1px; background: var(--text); }
+.rp-tablebox { overflow-x: auto; }
+.rp-laps th, .rp-laps td { padding: 4px var(--s2); white-space: nowrap; }
+.rp-name { border-left: 3px solid var(--c); padding-left: var(--s2); }
+.rp-lap { border: 0; border-radius: 4px; padding: 2px 6px; background: none; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.rp-lap:hover { background: var(--surface-3); }
+.rp-lap.best { color: var(--good); font-weight: 600; }
+.rp-lap.now { box-shadow: inset 0 0 0 1px var(--c); }
+.rp-player:fullscreen { background: var(--bg); overflow: auto; border: 0; border-radius: 0; }
+.rp-player:fullscreen .rp-stage { --h: calc(100vh - 290px); }
+.rp-player:fullscreen .rp-tablebox { display: none; }
+@media (max-width: 1100px) { .rp-layout { grid-template-columns: minmax(0, 1fr); } #rp-races { max-height: 220px; } }
 
 /* ---------- guided setup ---------- */
 .su { max-width: 960px; margin: 0 auto; }

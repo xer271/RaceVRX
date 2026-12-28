@@ -29,6 +29,7 @@ OBS, in FPV Trackside and (on Windows) as webcams for other programs, and it can
   the [fpvDROID](https://github.com/Auburn/fpvDROID) app, made for weak signals and light on the processor
 - **Low latency mode:** each line drawn the moment it arrives (Windows)
 - **Recording** to MP4 with one button
+- **Replay** of past RotorHazard heats: every pilot's video beside the lap times
 - Ready for **OBS** and **FPV Trackside**, and as **webcams** for Discord, Zoom and others
 - **Guided setup** the first time, and a scan that finds your quad's channel
 
@@ -86,10 +87,18 @@ to analog if HDZero gives no picture within 4 s (a strong quad on another channe
 - The decoder is new and has mostly been tested on recordings. If something looks wrong, press **Record signal** on the
   Feeds page and tell us on the [Discord](https://discord.gg/CyraVUs38j).
 
+### Replay
+
+The **Replay** page lists the heats saved in RotorHazard, with the lap times and every pilot's video, all at the same moment
+of the race. Click a lap to watch it. It needs the RaceVRX Sync plugin (`rotorhazard`, version 0.2.0 or newer), which also
+starts and stops the recording with each race. RotorHazard may run on another computer: the plugin compares the two clocks.
+Heats from before that are listed too, with video if RaceVRX was recording. Deleting a race in RotorHazard takes it off the
+page; its video stays in the recordings folder until the disk limit is reached.
+
 ### Recording
 
 **Record** on the Live page saves every feed as H.264 MP4 files (5 minutes each, a folder per day) until you press it
-again. Nothing is recorded before you press it. If a feed is lost, its recording waits for it (10 seconds by default),
+again. Without the RotorHazard plugin (see Replay), nothing is recorded before you press it. If a feed is lost, its recording waits for it (10 seconds by default),
 then the clip is saved, and a new one starts by itself when the feed is back.
 
 **Settings → Recording** has the folder (by default RaceVRX in your Videos folder), quality, disk limit (100 GB: the

@@ -59,6 +59,10 @@ public:
   using Handler = std::function<bool(const std::string &method, const std::string &path, const std::string &body,
                                      std::string &status, std::string &type, std::string &out)>;
   void set_handler(Handler h) { _handler = std::move(h); }  // before start()
+  // Files (recordings) by their path in the address, sent in the pieces a video player asks for (Range). files(path):
+  // the file, or empty when the path is not one. Before start().
+  using Files = std::function<std::filesystem::path(const std::string &path)>;
+  void set_files(Files f) { _files = std::move(f); }
   // Feed node (src/capture/net_feed.h): GET /node/stream/N streams slot N's pictures, gate levels and status to a
   // race PC. levels(slot, cursor, out) appends the levels newer than cursor (cursor < 0: from now on) as
   // 16-byte points (double t, float a, float b) and moves the cursor; status(slot) is a JSON text. Unset: 404.
@@ -90,6 +94,7 @@ private:
   std::atomic<int> _node_streams[kMaxSlots + 1] = {};
   void serve_node(uintptr_t sock, int slot);
   Handler _handler;
+  Files _files;
   struct Slot {
     std::mutex m;
     std::condition_variable cv;
@@ -103,6 +108,7 @@ private:
   };
   void accept_loop();
   void serve(uintptr_t sock);
+  void finished(uintptr_t sock);  // the last thing a request's thread does
   void serve_mjpeg(uintptr_t sock, int slot);
   // /ws/feed?slots=1,2,3: WebSocket, one binary message per new picture: [slot byte][JPEG]. One connection
   // carries any number of pilots (browsers allow only 6 plain HTTP streams per server, WebSockets many more).

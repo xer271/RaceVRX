@@ -73,6 +73,7 @@ public:
   // for each loss), after (the hold, s)}
   std::string brief_json();
   std::filesystem::path dir();
+  std::filesystem::path file(const std::string &rel);  // a listed recording's file; empty: no such recording
 
 private:
   struct Rec;

@@ -82,6 +82,49 @@ void send_response(SOCKET s, const char *status, const char *type, const std::st
   send_all(s, body.data(), body.size());
 }
 
+// A recording for a video player, which asks for it in pieces ("Range: bytes=FROM-" or FROM-TO). An answer without a TO
+// is cut to 1 MB, and the player asks for the next: a browser keeps at most 6 connections to one server, and the Replay
+// page plays up to 8 videos at once. range: the header's value ("" = none), lower case.
+void send_file(SOCKET s, const std::filesystem::path &p, const std::string &range) {
+  std::error_code ec;
+  const uint64_t size = std::filesystem::file_size(p, ec);
+  std::ifstream f(p, std::ios::binary);
+  if (ec || !f) return send_response(s, "404 Not Found", "text/plain", "not found\n");
+  uint64_t from = 0, to = size ? size - 1 : 0;  // the last byte, included
+  const bool part = range.compare(0, 6, "bytes=") == 0 && size > 0;
+  if (part) {
+    const char *b = range.c_str() + 6;
+    char *e = nullptr;
+    if (*b == '-') {  // the last N bytes
+      const uint64_t n = std::strtoull(b + 1, nullptr, 10);
+      from = n < size ? size - n : 0;
+    } else {
+      from = std::strtoull(b, &e, 10);
+      if (*e == '-' && std::isdigit(static_cast<unsigned char>(e[1]))) to = std::min<uint64_t>(to, std::strtoull(e + 1, nullptr, 10));
+      else to = std::min<uint64_t>(to, from + (1 << 20) - 1);
+    }
+    if (from >= size || to < from) {
+      send_str(s, "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + std::to_string(size) +
+                      "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+      return;
+    }
+  }
+  uint64_t left = size ? to - from + 1 : 0;
+  std::ostringstream h;
+  h << "HTTP/1.1 " << (part ? "206 Partial Content" : "200 OK") << "\r\nContent-Type: video/mp4\r\nAccept-Ranges: bytes\r\nContent-Length: " << left;
+  if (part) h << "\r\nContent-Range: bytes " << from << "-" << to << "/" << size;
+  h << "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+  if (!send_str(s, h.str())) return;
+  f.seekg(static_cast<std::streamoff>(from));
+  std::vector<char> b(1 << 16);
+  while (left > 0 && f) {
+    f.read(b.data(), static_cast<std::streamsize>(std::min<uint64_t>(left, b.size())));
+    const auto n = static_cast<size_t>(f.gcount());
+    if (!n || !send_all(s, b.data(), n)) break;
+    left -= n;
+  }
+}
+
 // one picture taker for as long as it lives (FeedServer::watched)
 struct Watching {
   std::atomic<int> &n;
@@ -402,6 +445,17 @@ void FeedServer::serve(uintptr_t sock) {
     }
     if (body.size() > want) body.resize(want);
   }
+  if (method == "GET" && _files && hdr_end != std::string::npos)
+    if (const auto file = _files(path); !file.empty()) {
+      std::string lower = req.substr(0, hdr_end), range;
+      for (char &c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+      if (const size_t r = lower.find("\r\nrange:"); r != std::string::npos) {
+        const size_t v = lower.find_first_not_of(' ', r + 8);
+        range = v == std::string::npos ? "" : lower.substr(v, lower.find("\r\n", v) - v);
+      }
+      send_file(s, file, range);
+      return finished(sock);
+    }
   std::string h_status, h_type, h_out;
   int n;
   std::string ws_key;
@@ -457,7 +511,11 @@ void FeedServer::serve(uintptr_t sock) {
   } else {
     send_response(s, "404 Not Found", "text/plain", "not found\n");
   }
-  closesocket(s);
+  finished(sock);
+}
+
+void FeedServer::finished(uintptr_t sock) {
+  closesocket(static_cast<SOCKET>(sock));
   std::lock_guard<std::mutex> l(_cm);
   for (size_t i = 0; i < _socks.size(); i++)
     if (_socks[i] == sock) {

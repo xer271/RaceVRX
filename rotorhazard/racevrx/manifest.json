@@ -3,8 +3,8 @@
     "name": "RaceVRX Sync",
     "author": "xer271",
     "author_uri": "https://github.com/xer271",
-    "description": "Keeps the pilot names, channels and video systems in RaceVRX the same as the heat loaded in RotorHazard",
+    "description": "Keeps the pilot names, channels and video systems in RaceVRX the same as the heat loaded in RotorHazard, records every race and sends its lap times for replay",
     "license": "GPL-2.0",
-    "version": "0.1.2",
+    "version": "0.2.0",
     "required_rhapi_version": "1.7"
 }

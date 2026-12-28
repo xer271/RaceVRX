@@ -5,9 +5,15 @@ import pathlib
 import unittest
 
 # By path: importing the package itself needs RotorHazard
-_spec = importlib.util.spec_from_file_location("follow", pathlib.Path(__file__).parent / "racevrx" / "follow.py")
-follow = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(follow)
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, pathlib.Path(__file__).parent / "racevrx" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+follow = _load("follow")
+races = _load("races")
 
 
 def seat(**kw):
@@ -78,6 +84,33 @@ class Request(unittest.TestCase):
         racevrx.update(2, {"name": 'José "Zé"', "mhz": 5658})
         self.assertEqual(sent[0].full_url, "http://192.168.1.20:8090/api/pilots/2")
         self.assertEqual(sent[0].data.decode(), '{"name":"José \\"Zé\\"","mhz":5658}')
+
+
+class Races(unittest.TestCase):
+    RACE = {"start": "2026-12-27 17:48:30.397", "heat": "Heat 1", "round": 2, "class": "", "length_s": 60,
+            "first_lap": False, "pilots": [{"seat": 1, "name": "Ace", "color": "", "pos": 1, "laps": [2812, 15672]}]}
+
+    def test_id_is_a_file_name(self):
+        self.assertEqual(races.race_id(self.RACE["start"], 7), "20261227174830397-7")
+
+    def test_start_is_in_racevrx_time(self):
+        a, b = races.build(self.RACE, 0), races.build(self.RACE, -1500)
+        self.assertEqual(a["start_ms"] % 1000, 397)
+        self.assertEqual(a["start_ms"] - b["start_ms"], 1500)
+
+    def test_sent_again_only_when_changed(self):
+        a, b = races.build(self.RACE, 0), races.build(self.RACE, 3)
+        self.assertEqual(a["rev"], b["rev"])  # another measurement of the clocks is no change
+        c = races.build({**self.RACE, "round": 3}, 0)
+        self.assertEqual(races.stale({"x": a["rev"], "y": c["rev"]}, {"x": a["rev"], "y": a["rev"], "z": "other"}), ["y"])
+
+    def test_rev_comes_first(self):
+        self.assertTrue(json.dumps(races.build(self.RACE, 0)).startswith('{"rev"'))
+
+    def test_clock_offset(self):
+        self.assertEqual(races.clock_offset([(1000, 1002, 1005)]), 0)  # the same PC
+        # 5 s ahead; a slow answer in between does not count
+        self.assertEqual(races.clock_offset([(1000, 6300, 1400), (2000, 7005, 2010), (3000, 8090, 3100)]), 5000)
 
 
 if __name__ == "__main__":
