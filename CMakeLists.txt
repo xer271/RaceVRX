@@ -128,7 +128,7 @@ set_source_files_properties(src/radio/fuse.cpp PROPERTIES COMPILE_OPTIONS "-O3;-
 # ---------------------------------------------------------------------------------------------------- Windows
 if(WIN32)
   set(APP_COMMON src/app/main.cpp src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/which.cpp src/radio/hdz_repair.cpp src/radio/hdz_osd.cpp src/platform/perf.cpp src/radio/combine.cpp src/radio/fuse.cpp
-                 src/dvr/dvr.cpp src/dvr/races.cpp src/dvr/h264_file.cpp
+                 src/dvr/dvr.cpp src/dvr/h264_file.cpp
                  src/feeds/feed_server.cpp src/timing/timing.cpp src/platform/win_libusb_env.cpp src/stream/live_out.cpp
                  src/stream/rtmp.cpp src/stream/live_encoder_win.cpp src/vcam/vcam_writer.cpp src/lowlat/lowlat_win.cpp src/capture/capture_win.cpp
                  src/capture/net_feed.cpp)
@@ -181,7 +181,7 @@ elseif(APPLE)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(TURBOJPEG REQUIRED IMPORTED_TARGET libturbojpeg)
   set(MAC_COMMON src/app/main.cpp src/platform/perf.cpp src/app/mac_window.mm src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/which.cpp src/radio/hdz_repair.cpp src/radio/hdz_osd.cpp src/radio/combine.cpp src/radio/fuse.cpp
-                 src/dvr/dvr.cpp src/dvr/races.cpp src/dvr/h264_file_mac.mm
+                 src/dvr/dvr.cpp src/dvr/h264_file_mac.mm
                  src/feeds/feed_server.cpp src/timing/timing.cpp src/stream/live_out.cpp src/stream/rtmp.cpp
                  src/stream/live_encoder_mac.mm src/capture/capture_stub.cpp src/capture/net_feed.cpp)
   set(MAC_INCLUDES src/capture src/stream src/platform src/app src/radio src/feeds src/sim src/timing src/dvr third_party/webview)
@@ -241,7 +241,7 @@ else()
     endif()
   endif()
   set(LINUX_COMMON src/app/main.cpp src/radio/radio.cpp src/radio/radio_hdz.cpp src/radio/analyse.cpp src/radio/which.cpp src/radio/hdz_repair.cpp src/radio/hdz_osd.cpp src/platform/perf.cpp src/radio/combine.cpp src/radio/fuse.cpp src/feeds/feed_server.cpp
-                   src/dvr/dvr.cpp src/dvr/races.cpp src/dvr/h264_file_linux.cpp
+                   src/dvr/dvr.cpp src/dvr/h264_file_linux.cpp
                    src/timing/timing.cpp src/stream/live_out.cpp src/capture/capture_stub.cpp src/capture/net_feed.cpp)
   set_source_files_properties(src/app/main.cpp PROPERTIES COMPILE_DEFINITIONS "ARX_VERSION=\"${ARX_VERSION}\";ARX_BASE_VERSION=\"${ARX_BASE_VERSION}\"")
   add_executable(RaceVRX ${LINUX_COMMON} src/radio/adapters.cpp)

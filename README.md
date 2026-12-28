@@ -89,11 +89,11 @@ to analog if HDZero gives no picture within 4 s (a strong quad on another channe
 
 ### Replay
 
-The **Replay** page lists the heats saved in RotorHazard, with the lap times and every pilot's video, all at the same moment
-of the race. Click a lap to watch it. It needs the RaceVRX Sync plugin (`rotorhazard`, version 0.2.0 or newer), which also
-starts and stops the recording with each race. RotorHazard may run on another computer: the plugin compares the two clocks.
-Heats from before that are listed too, with video if RaceVRX was recording. Deleting a race in RotorHazard takes it off the
-page; its video stays in the recordings folder until the disk limit is reached.
+Replay is a page in RotorHazard, added by the RaceVRX Sync plugin (`rotorhazard`, version 0.3.0 or newer). It lists the saved
+races with their lap times and every pilot's video, all at the same moment of the race. Click a lap to watch it. The plugin
+also starts and stops the recording with each race. The videos are played from RaceVRX, so it has to be running. To watch on
+another device, or with RotorHazard on another computer, turn on **Allow other devices on the network**. Deleting a race in
+RotorHazard takes it off the page; its video stays in the recordings folder until the disk limit is reached.
 
 ### Recording
 

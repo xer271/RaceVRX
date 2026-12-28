@@ -40,20 +40,15 @@ class RaceVrx:
     def update(self, slot, changes):
         self._call(f"/api/pilots/{slot}", changes)
 
-    # ---- the Replay page (RaceVRX 0.3.0 and newer; older ones answer 404)
+    # ---- replay (older versions of RaceVRX answer 404)
     def recording(self, on):
         """Record from now on, or stop. To be repeated within 20 s: RaceVRX stops by itself when it hears nothing."""
         self._call("/api/replay/recording", {"on": on})
 
-    def races(self):
-        """The races it has: {id: rev}."""
-        return self._call("/api/replay/index")["races"]
-
-    def send_race(self, race_id, race):
-        self._call(f"/api/replay/races/{race_id}", race)
-
-    def remove_race(self, race_id):
-        self._call(f"/api/replay/races/{race_id}/remove", {})
+    def videos(self):
+        """{"now_ms": its time, "videos": every recording: slot, start_ms, end_ms (0: still recording), url}."""
+        out = self._call("/api/replay/videos")
+        return {"now_ms": out["now_ms"], "videos": out["videos"]}
 
     def clock(self):
         """(our time before asking, its time, our time after), in ms."""

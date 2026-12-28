@@ -1,10 +1,10 @@
 # RaceVRX Sync: RaceVRX follows RotorHazard
 
 A RotorHazard plugin. When a heat is loaded in RotorHazard, the feeds in RaceVRX take over its pilot names and
-channels. RotorHazard is in charge: seat 1 is feed 1, seat 2 is feed 2, and so on. RaceVRX also records every race, and its
-Replay page shows the saved heats with their lap times and video.
+channels. RotorHazard is in charge: seat 1 is feed 1, seat 2 is feed 2, and so on. RaceVRX also records every race, and
+a **Replay** page in RotorHazard shows the saved races with their lap times and video.
 
-Needs RotorHazard 4.5 or newer, and RaceVRX 0.3.0 or newer for replay. Nothing to change in RaceVRX.
+Needs RotorHazard 4.5 or newer, and RaceVRX 0.3.1 or newer for replay. Nothing to change in RaceVRX.
 
 ## Install
 
@@ -14,7 +14,8 @@ Needs RotorHazard 4.5 or newer, and RaceVRX 0.3.0 or newer for replay. Nothing t
 3. In RotorHazard: **Settings → RaceVRX Sync** says whether it found RaceVRX.
 
 RaceVRX on another PC: turn on **Allow other devices on the network** in its settings, restart it, and enter that PC's
-address in the plugin's panel, for example `http://192.168.1.20:8090`. RaceVRX has no password: anyone on that network
+address in the plugin's panel, for example `http://192.168.1.20:8090`. The same switch is needed to watch replays on a
+phone or another PC. RaceVRX has no password: anyone on that network
 can then control it.
 
 ## What it does
@@ -31,13 +32,15 @@ can then control it.
 
 ## Replay
 
+- **The page** is **Replay** in RotorHazard's menu. RotorHazard 4.5 has no room for plugins there: the link is on the Results
+  page, and in the plugin's panel. The address is RotorHazard's own with `/replay` behind it.
+- **The videos** are played straight from RaceVRX, not through RotorHazard, so they do not slow the timer down. RaceVRX has
+  to be running. Without it the page still has the lap times.
 - **Recording** starts when a race is staged and ends 3 seconds after it is stopped. If RotorHazard goes away in the middle,
-  RaceVRX stops within 20 seconds. Stop on RaceVRX's Live page ends it for that race.
-- **Lap times** are sent when a race is saved, and again when laps are corrected or a pilot or heat is renamed. Discarded
-  races are not sent.
-- **Two computers:** the plugin measures how far their clocks are apart, so the laps still match the video.
-- **Clearing all races or the database** in RotorHazard leaves them in RaceVRX. Deleting one race removes it there too.
-- **Off:** untick **Replay** in the plugin's panel.
+  RaceVRX stops within 20 seconds. Stop on RaceVRX's Live page ends it for that race. Untick **Record races** to record by
+  hand instead.
+- **Corrected laps, renamed pilots and deleted races** show on the page at once, or after the race that is running.
+- **Two computers:** the plugin measures how far their clocks are apart at each race, so the laps still match the video.
 
 ## Development
 

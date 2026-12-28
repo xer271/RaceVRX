@@ -20,10 +20,13 @@
 // The versions on GitHub, oldest first. The two apps do not always go out together: an entry only one of them has is
 // shown as part of the other's next version.
 export const SHIPPED = {
-  rx: ['0.9.2.44', '0.9.2.55', '0.9.2.62', '0.9.2.80', '0.9.2.108', '0.9.3.01', '0.9.3.03', '0.9.3.43', '0.9.3.44', '0.9.3.45', '0.9.3.46', '0.9.3.47', '0.9.3.64', '0.9.3.65', '0.9.3.66', '0.9.3.74', '0.9.3.82', '0.1.0', '0.2.0', '0.2.1', '0.2.2', '0.2.3', '0.3.0'],
+  rx: ['0.9.2.44', '0.9.2.55', '0.9.2.62', '0.9.2.80', '0.9.2.108', '0.9.3.01', '0.9.3.03', '0.9.3.43', '0.9.3.44', '0.9.3.45', '0.9.3.46', '0.9.3.47', '0.9.3.64', '0.9.3.65', '0.9.3.66', '0.9.3.74', '0.9.3.82', '0.1.0', '0.2.0', '0.2.1', '0.2.2', '0.2.3', '0.3.0', '0.3.1'],
 };
 
 export const LOG = [
+  {v: '0.3.1', d: '2026-12-28', c: [
+    ['better', 'Replay has moved to RotorHazard: it is a page there, with the lap times straight from its own races and the video from here. Needs the RaceVRX Sync plugin 0.3.0 in RotorHazard, and RaceVRX running.', 'rx'],
+  ]},
   {v: '0.3.0', d: '2026-12-28', c: [
     ['new', 'Replay: past RotorHazard heats with their lap times and the video of every pilot, all at the same moment of the race. Click a lap to watch it, slow it down or go picture by picture. Needs the RaceVRX Sync plugin 0.2.0 in RotorHazard.', 'rx'],
     ['new', 'With that plugin, RaceVRX records every race by itself, from the staging tones until the race is stopped. The Record button still works on its own. To switch it off: Replay, in the plugin\'s settings in RotorHazard.', 'rx'],

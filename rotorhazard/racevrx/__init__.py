@@ -1,4 +1,4 @@
-"""RotorHazard plugin: RaceVRX follows the current heat, records every race and gets its lap times for replay.
+"""RotorHazard plugin: RaceVRX follows the current heat and records every race, and a Replay page shows them again.
 
 Seat 1 is feed 1, and so on.
 """
@@ -12,7 +12,7 @@ import gevent.event
 from eventmanager import Evt
 from RHUI import UIField, UIFieldSelectOption, UIFieldType
 
-from . import races
+from . import page, races
 from .follow import RaceVrx, changes_for, problems
 
 logger = logging.getLogger(__name__)
@@ -21,9 +21,10 @@ TITLE = "RaceVRX Sync"
 PANEL = "racevrx"
 ADDRESS = "racevrx_address"
 ENABLED = "racevrx_enabled"
-REPLAY = "racevrx_replay"
+RECORD = "racevrx_replay"
 SYSTEM = "racevrx_system"
 STATUS = "racevrx_status"
+OFFSET = "racevrx_clock_offset"  # of a race: RaceVRX's clock minus ours, in ms, when there is a difference
 DEFAULT_ADDRESS = "http://127.0.0.1:8090"
 
 POLL_S = 5  # how often to look whether RaceVRX has started, or has a new feed
@@ -50,6 +51,8 @@ RACE_EVENTS = (
     Evt.HEAT_ALTER,
     Evt.CLASS_ALTER,
     Evt.PILOT_ALTER,
+    Evt.DATABASE_RESET,
+    Evt.DATABASE_INITIALIZE,
     Evt.DATABASE_RESTORE,
 ) + tuple(getattr(Evt, e) for e in ("RACE_DELETE", "RACE_RESTORE") if hasattr(Evt, e))  # RotorHazard 4.6
 RACING = (1, 3)  # RotorHazard's RaceStatus: racing, staging
@@ -65,11 +68,13 @@ class RaceVrxSync:
         self._reachable = None
         self._status = ""
         self._feed_status = ""
-        self._replay_status = ""
+        self._record_status = ""
         self._recording = False
+        self._racing = False
+        self._offset = 0  # RaceVRX's clock minus ours at the last race
+        self._saved = []  # the races that were flown with that difference, until it is in the database
         self._races_due = True
-        self._race_ids = {}  # the database's number -> the id in RaceVRX, of the races it has
-        self._deleted = set()
+        self.races = []  # for the Replay page
 
     # ---- events: these run inside RotorHazard's own work, so they only wake the worker
     def start(self, _args=None):
@@ -81,9 +86,8 @@ class RaceVrxSync:
         self._wake.set()
 
     def option_changed(self, args):
-        if args.get("option") in (ADDRESS, ENABLED, REPLAY):
+        if args.get("option") in (ADDRESS, ENABLED, RECORD):
             self._reachable = None
-            self._races_due = True
             self.sync_soon()
 
     def race_status_changed(self, _args=None):
@@ -93,11 +97,14 @@ class RaceVrxSync:
         self._races_due = True
         self._wake.set()
 
-    def race_deleted(self, args=None):
-        gone = self._race_ids.pop((args or {}).get("race_id"), None)
-        if gone:
-            self._deleted.add(gone)
+    def race_saved(self, args=None):
+        race_id = (args or {}).get("race_id")
+        if race_id and self._offset:
+            self._saved.append((race_id, self._offset))
         self.races_changed()
+
+    def address(self):
+        return self._api.db.option(ADDRESS, "") or DEFAULT_ADDRESS
 
     # ---- the worker
     def _run(self):
@@ -111,29 +118,32 @@ class RaceVrxSync:
                 self._wake.clear()
 
     def _tick(self):
-        follow, replay = self._is_on(ENABLED), self._is_on(REPLAY)
+        follow, record = self._is_on(ENABLED), self._is_on(RECORD)
+        racevrx = RaceVrx(self.address())
+        racing = self._api.race.status in RACING
+        if racing and not self._racing:
+            self._compare_clocks(racevrx)
+        self._racing = racing
+        if self._races_due and not racing:
+            self._read_races()
         if not follow:
             self._synced = None
             self._feed_status = "Follow heats is off: RaceVRX keeps its own names and channels."
-        if not replay:
-            self._races_due = True  # when it is switched on again
-            self._replay_status = "Replay is off: races are not recorded, and lap times not sent."
-        if not follow and not replay and not self._recording:
-            self._set_status(f"{self._feed_status}\n\n{self._replay_status}")
+        self._record_status = "Every race is recorded." if record else "Record races is off: only what you record in RaceVRX has video."
+        if not follow and not record and not self._recording:
+            self._show_status()
             return
-        racevrx = RaceVrx(self._api.db.option(ADDRESS, "") or DEFAULT_ADDRESS)
         try:
             slots = racevrx.slots()
             if follow and set(slots) != self._synced:
                 self._sync(racevrx, slots)
-            if replay or self._recording:
-                self._replay(racevrx, replay)
+            if record or self._recording:
+                self._record(racevrx, record and racing)
         except (OSError, ValueError) as e:
             self._synced = None
-            self._races_due = True
             self._unreachable(racevrx, e)
             return
-        self._set_status(f"{self._feed_status}\n\n{self._replay_status}")
+        self._show_status()
         if self._reachable is False:
             self._api.ui.message_notify(f"{TITLE}: RaceVRX is back")
         self._reachable = True
@@ -178,49 +188,45 @@ class RaceVrxSync:
         return str(self._api.db.option(option, "1")).lower() in ("1", "true")
 
     # ---- replay: a recording of every race, and the saved races with their laps
-    def _replay(self, racevrx, on):
-        racing = on and self._api.race.status in RACING
+    def _record(self, racevrx, on):
         try:
-            if racing or self._recording:
-                racevrx.recording(racing)  # again on every look during a race, so that RaceVRX knows it goes on
-                self._recording = racing
-            if on and not racing and (self._races_due or self._deleted):
-                self._send_races(racevrx)
+            if on or self._recording:
+                racevrx.recording(on)  # again on every look during a race, so that RaceVRX knows it goes on
+                self._recording = on
         except urllib.error.HTTPError as e:
             if e.code != 404:
                 raise
             self._recording = False
-            self._replay_status = "For replay, update RaceVRX to 0.3.0 or newer."
+            self._record_status = "To record races, update RaceVRX to 0.3.1 or newer."
 
-    def _send_races(self, racevrx):
+    def _compare_clocks(self, racevrx):
+        """At the start of a race, also when it is not recorded from here: someone may have pressed Record."""
+        try:
+            self._offset = races.clock_offset([racevrx.clock() for _ in range(5)])
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # not running, so no video either
+
+    def _read_races(self):
         # Marked done before the work, like _sync
         self._races_due = False
-        for gone in list(self._deleted):
-            racevrx.remove_race(gone)
-            self._deleted.discard(gone)
-        theirs = racevrx.races()
-        offset = races.clock_offset([racevrx.clock() for _ in range(5)])
-        ids, sent = {}, 0
+        while self._saved:
+            race_id, offset = self._saved.pop(0)
+            self._api.db.race_alter(race_id, {OFFSET: str(offset)})
+        found = []
         for db_id in [r.id for r in self._api.db.races]:
             gevent.sleep(0)  # the timer comes first
             if self._api.race.status in RACING:
                 self._races_due = True
                 return
             race = self._race(db_id)
-            if not race:
-                continue
-            name, body = races.race_id(race["start"], db_id), races.build(race, offset)
-            if races.stale({name: body["rev"]}, theirs):
-                racevrx.send_race(name, body)
-                sent += 1
-            ids[db_id] = name
-        self._race_ids = ids
-        if sent:
-            logger.info("%s: %d races sent for replay, clocks %d ms apart", TITLE, sent, offset)
-        self._replay_status = f"Replay: {len(ids)} saved race{'' if len(ids) == 1 else 's'} in RaceVRX. Every race is recorded."
+            if race:
+                found.append(race)
+        if found != self.races:
+            self.races = found
+            self._api.ui.socket_broadcast("racevrx_replay", {})  # an open Replay page reads them again
 
     def _race(self, db_id):
-        """A saved race as races.build() takes it. None: deleted just now."""
+        """A saved race for the page. None: deleted just now."""
         db = self._api.db
         race = db.race_by_id(db_id)
         if not race:
@@ -246,7 +252,7 @@ class RaceVrxSync:
                     "pos": places.get(run.node_index) if laps else None,
                     "laps": sorted(laps),
                 })
-        return {
+        return races.build({
             "start": race.start_time_formatted,
             "heat": heat.display_name if heat else f"Heat {race.heat_id}",
             "round": race.round_id,
@@ -254,10 +260,10 @@ class RaceVrxSync:
             "length_s": raceformat.race_time_sec if raceformat and not raceformat.unlimited_time else 0,
             "first_lap": bool(raceformat and raceformat.start_behavior == FIRST_LAP),
             "pilots": sorted(pilots, key=lambda p: p["seat"]),
-        }
+        }, int(db.race_attribute_value(db_id, OFFSET, 0) or 0))
 
     def _unreachable(self, racevrx, error):
-        self._set_status(
+        self._show_status(
             f"RaceVRX does not answer at {racevrx.url}. Is it running? "
             "If it is on another PC, turn on \"Allow other devices on the network\" in its settings there and restart it."
         )
@@ -266,6 +272,13 @@ class RaceVrxSync:
         if self._reachable:
             self._api.ui.message_notify(f"{TITLE}: RaceVRX has stopped answering")
         self._reachable = False
+
+    def _show_status(self, racevrx=""):
+        n = len(self.races)
+        self._set_status("\n\n".join([
+            racevrx or f"{self._feed_status}\n\n{self._record_status}",
+            f"[Replay](/replay): {n} saved race{'' if n == 1 else 's'}.",
+        ]))
 
     def _set_status(self, text):
         if text != self._status:
@@ -287,8 +300,8 @@ def initialize(rhapi):
         PANEL,
     )
     rhapi.fields.register_option(
-        UIField(REPLAY, "Replay", UIFieldType.CHECKBOX, value=True,
-                desc="RaceVRX records every race, and gets the lap times of the saved ones for its Replay page"),
+        UIField(RECORD, "Record races", UIFieldType.CHECKBOX, value=True,
+                desc="RaceVRX records every race, for the Replay page"),
         PANEL,
     )
     rhapi.fields.register_option(
@@ -315,4 +328,6 @@ def initialize(rhapi):
     for event in (Evt.RACE_START, Evt.RACE_STOP, Evt.RACE_ABORT):
         rhapi.events.on(event, sync.race_status_changed, name=f"{PANEL}_recording")
     for event in RACE_EVENTS:
-        rhapi.events.on(event, sync.race_deleted if event == "raceDelete" else sync.races_changed, name=f"{PANEL}_races")
+        rhapi.events.on(event, sync.race_saved if event == Evt.LAPS_SAVE else sync.races_changed, name=f"{PANEL}_races")
+
+    page.add(rhapi, lambda: sync.races, sync.address)

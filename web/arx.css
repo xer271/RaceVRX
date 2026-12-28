@@ -1157,61 +1157,6 @@ html.fd-light { color-scheme: light; }
 .sl-f .row .btn { height: 30px; min-width: 64px; justify-content: center; }
 @media (max-width: 1100px) { .sl-card.rx .sl-body { grid-template-columns: 1fr; } .sl-card.rx .sl-radio + .sl-sec { border-top: 1px solid var(--border); } }
 
-/* ---------- Replay: the races on the left; the videos, controls, timeline and laps of one on the right ---------- */
-.rp-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--s4); align-items: start; }
-.rp-list { overflow: hidden; }
-.rp-find { padding: var(--s3); border-bottom: 1px solid var(--border); }
-.rp-find .input { width: 100%; }
-#rp-races { max-height: calc(100vh - 200px); overflow-y: auto; }
-.rp-day { padding: var(--s3) var(--s3) var(--s1); font-size: var(--fs-xs); color: var(--text-3); font-weight: 600; }
-.rp-race { display: block; width: 100%; padding: var(--s2) var(--s3); border: 0; border-left: 3px solid transparent; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.rp-race:hover { background: var(--surface-2); }
-.rp-race.on { background: var(--accent-soft); border-left-color: var(--accent); }
-.rp-l1 { display: flex; align-items: center; gap: var(--s2); }
-.rp-l1 > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rp-l1 > .faint { flex: none; font-size: var(--fs-xs); }
-.rp-l1 > .pill { flex: none; margin-left: auto; }
-.rp-l2 { display: block; font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rp-player { padding: var(--s3); display: flex; flex-direction: column; gap: var(--s3); outline: none; }
-.rp-title { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-lg); }
-.rp-title .faint { font-size: var(--fs-sm); }
-/* one big, the others beside it; the tiles stay where they are in the page (a moved video starts over) */
-.rp-stage { --h: clamp(240px, calc(100vh - 430px), 900px); display: grid; gap: var(--s2); height: var(--h); grid-template-columns: minmax(0, 1fr) repeat(var(--across), min(calc(36% / (var(--across) + .4)), calc((var(--h) - (var(--n) - 1) * 8px) / var(--n) * 4 / 3))); grid-auto-flow: column; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
-.rp-stage:not(.grid) .rp-vid.big { grid-column: 1; grid-row: 1 / -1; }
-.rp-stage.solo { grid-template-columns: minmax(0, 1fr); }
-.rp-stage.grid { grid-auto-flow: row; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
-.rp-vid { position: relative; min-height: 0; background: #000; border-radius: var(--r-sm); overflow: hidden; cursor: pointer; }
-.rp-vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.rp-vid.none video { visibility: hidden; }
-.rp-none { display: none; position: absolute; inset: 0; place-items: center; color: var(--text-3); font-size: var(--fs-sm); }
-.rp-vid.none .rp-none { display: grid; }
-.rp-cap { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); display: flex; gap: var(--s2); padding: 3px 8px; border-left: 3px solid var(--c); border-radius: 3px; background: var(--overlay); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; }
-.rp-cap i { font-style: normal; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.rp-stage:not(.grid) .big .rp-cap { font-size: var(--fs-lg); }
-.rp-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.rp-ctl .seg button { height: 26px; }
-.rp-time { min-width: 72px; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
-.rp-line { position: relative; cursor: pointer; touch-action: none; user-select: none; }
-.rp-lane { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; height: 20px; }
-.rp-who { font-size: var(--fs-xs); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: var(--s2); }
-.rp-track { position: relative; height: 14px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
-.rp-clip { position: absolute; top: 0; bottom: 0; background: var(--c); opacity: .22; }
-.rp-gate { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--c); }
-.rp-over { position: absolute; top: 0; bottom: 0; left: 110px; right: 0; pointer-events: none; }
-.rp-zero, .rp-head { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--text-3); }
-.rp-head { width: 2px; margin-left: -1px; background: var(--text); }
-.rp-tablebox { overflow-x: auto; }
-.rp-laps th, .rp-laps td { padding: 4px var(--s2); white-space: nowrap; }
-.rp-name { border-left: 3px solid var(--c); padding-left: var(--s2); }
-.rp-lap { border: 0; border-radius: 4px; padding: 2px 6px; background: none; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
-.rp-lap:hover { background: var(--surface-3); }
-.rp-lap.best { color: var(--good); font-weight: 600; }
-.rp-lap.now { box-shadow: inset 0 0 0 1px var(--c); }
-.rp-player:fullscreen { background: var(--bg); overflow: auto; border: 0; border-radius: 0; }
-.rp-player:fullscreen .rp-stage { --h: calc(100vh - 290px); }
-.rp-player:fullscreen .rp-tablebox { display: none; }
-@media (max-width: 1100px) { .rp-layout { grid-template-columns: minmax(0, 1fr); } #rp-races { max-height: 220px; } }
-
 /* ---------- guided setup ---------- */
 .su { max-width: 960px; margin: 0 auto; }
 .su h2 { margin: 0 0 var(--s2); font-size: var(--fs-xl); }

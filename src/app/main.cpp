@@ -70,7 +70,6 @@ bool g_headless = true;
 #include "receiver.h"  // wsdr::kPid8812bu
 #include "usbmode.h"   // wsdr::request_usb3
 #include "dvr.h"
-#include "races.h"
 #include "live_out.h"
 #ifdef _WIN32
 #include "vcam_writer.h"
@@ -416,7 +415,6 @@ const bool g_signals_blocked = [] {
 #endif
 arx::FeedServer g_feeds;
 arx::Dvr g_dvr;
-arx::Races g_races;  // the Replay page's
 // Recording for the length of a race, asked for by the RaceVRX Sync plugin. It asks again every few seconds: when it stops
 // (RotorHazard was closed), so does the recording. The Record button is a separate wish (g_settings.dvr_on).
 std::atomic<int64_t> g_race_until_ms{0};
@@ -3027,13 +3025,12 @@ bool dvr_api(bool get, bool post, const std::string &path, const std::string &qu
   return true;
 }
 
-// ---- the Replay page and the RotorHazard plugin that feeds it
+// ---- for the RaceVRX Sync plugin in RotorHazard, whose Replay page plays the recordings from here
 constexpr const char *kVideoPath = "/replay/video/";
 int64_t epoch_ms() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 }
 bool replay_api(bool get, bool post, const std::string &path, const std::string &body, std::string &status, std::string &out) {
-  static const std::string kRaces = "/api/replay/races";
   out = "{\"ok\":true}";
   if (get && path == "/api/replay/clock") {  // for the plugin: RotorHazard often runs on another computer, with another time
     out = "{\"now_ms\":" + std::to_string(epoch_ms()) + "}";
@@ -3045,35 +3042,12 @@ bool replay_api(bool get, bool post, const std::string &path, const std::string 
     else g_race_until_ms = std::min<int64_t>(g_race_until_ms, now + 3000);  // the last gate on video, and a little after
     return true;
   }
-  if (get && path == "/api/replay/index") {  // which races are here, and in which state (rev: the plugin's own mark)
-    std::string l;
-    for (const auto &[id, json] : g_races.all()) l += (l.empty() ? "" : ",") + q(id) + ":" + q(jstr(json, "rev"));
-    out = "{\"races\":{" + l + "}}";
-    return true;
-  }
-  if (get && path == kRaces) {  // each race as text: a damaged file can't spoil the others
-    std::string l, v;
-    for (const auto &[id, json] : g_races.all()) l += (l.empty() ? "" : ",") + q(json);
+  if (get && path == "/api/replay/videos") {
+    std::string v;
     for (const auto &s : g_dvr.segments(0, 0))
-      v += (v.empty() ? "" : ",") + std::string("{\"slot\":") + std::to_string(s.slot) + ",\"pilot\":" + q(s.pilot) + ",\"channel\":" + q(s.channel) +
-           ",\"start_ms\":" + std::to_string(s.start_ms) + ",\"end_ms\":" + std::to_string(s.end_ms) + ",\"url\":" + q(kVideoPath + s.rel) + "}";
-    out = "{\"races\":[" + l + "],\"videos\":[" + v + "]}";
-    return true;
-  }
-  if (post && path.compare(0, kRaces.size() + 1, kRaces + "/") == 0) {
-    std::string id = path.substr(kRaces.size() + 1);
-    const size_t sl = id.find('/');
-    const bool rm = sl != std::string::npos && id.substr(sl) == "/remove";
-    if (rm) id.resize(sl);
-    if (!arx::Races::id_ok(id)) {
-      status = "400 Bad Request";
-      out = "{\"error\":\"not a race id\"}";
-    } else if (!(rm ? (g_races.remove(id), true) : g_races.put(id, body))) {
-      status = "500 Internal Server Error";
-      out = "{\"error\":\"could not save the race\"}";
-    } else {
-      g_feeds.publish("{\"type\":\"replay\"}");  // an open Replay page reads the list again
-    }
+      v += (v.empty() ? "" : ",") + std::string("{\"slot\":") + std::to_string(s.slot) + ",\"start_ms\":" + std::to_string(s.start_ms) +
+           ",\"end_ms\":" + std::to_string(s.end_ms) + ",\"url\":" + q(kVideoPath + s.rel) + "}";
+    out = "{\"now_ms\":" + std::to_string(epoch_ms()) + ",\"videos\":[" + v + "]}";
     return true;
   }
   status = "404 Not Found";
@@ -3672,7 +3646,6 @@ int main(int argc_in, char **argv_in) {
 
   dvr_apply();
   live_apply();
-  g_races.open(data_dir() / "races");
   g_feeds.set_handler(api);
   g_feeds.set_files([](const std::string &path) {
     const size_t n = std::strlen(kVideoPath);

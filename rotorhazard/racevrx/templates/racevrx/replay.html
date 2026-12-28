@@ -1,0 +1,7 @@
+{% extends "layout.html" %} {% block title %}Replay{% endblock %} {% block head %}
+<link rel="stylesheet" href="/replay/static/replay.css?{{ assets }}">
+<script type="module" src="/replay/static/replay.js?{{ assets }}"></script>
+{% if not pluginScripts %}<script src="/replay/static/menu.js?{{ assets }}"></script>{% endif %}
+{% endblock %} {% block content %}
+<main class="page-replay" id="replay"></main>
+{% endblock %}
